@@ -175,7 +175,11 @@ export function buildTaskCard(ext, task, options = {}) {
 
     if (onTogglePin) {
         const pinBtn = new St.Button({
-            label: '📌',
+            child: new St.Icon({
+                gicon: isPinned ? ext.pinActiveIcon : ext.pinIcon,
+                icon_size: 14,
+                style_class: 'pinboard-pin-icon',
+            }),
             y_align: Clutter.ActorAlign.CENTER,
             style_class: isPinned
                 ? 'pinboard-icon-btn pinboard-pin-active'

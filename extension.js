@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
@@ -34,6 +35,9 @@ export default class PinboardExtension extends Extension {
         this._dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'pinboard']);
         this._file = GLib.build_filenamev([this._dir, 'todos.json']);
         this._settingsFile = GLib.build_filenamev([this._dir, 'settings.json']);
+        const iconsDir = this.dir.get_child('icons');
+        this._pinIcon = new Gio.FileIcon({file: iconsDir.get_child('pin-symbolic.svg')});
+        this._pinActiveIcon = new Gio.FileIcon({file: iconsDir.get_child('pin-active-symbolic.svg')});
         this._todos = this._load();
         this._pos = this._loadSettings();
 
@@ -146,6 +150,14 @@ export default class PinboardExtension extends Extension {
 
     get modalActor() {
         return this._modalActor;
+    }
+
+    get pinIcon() {
+        return this._pinIcon;
+    }
+
+    get pinActiveIcon() {
+        return this._pinActiveIcon;
     }
 
     openCalendar(anchorActor, currentDue, onSelect) {
@@ -622,5 +634,7 @@ export default class PinboardExtension extends Extension {
         this._dir = null;
         this._file = null;
         this._settingsFile = null;
+        this._pinIcon = null;
+        this._pinActiveIcon = null;
     }
 }

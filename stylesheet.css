@@ -121,11 +121,16 @@
 }
 
 .pinboard-icon-btn {
-    padding: 2px 5px;
+    padding: 3px 5px;
     border-radius: 6px;
     font-size: 0.82em;
-    color: #8f8478;
+    color: #9e9386;
     background-color: transparent;
+}
+
+.pinboard-pin-icon {
+    icon-size: 14px;
+    -st-icon-style: symbolic;
 }
 
 .pinboard-icon-btn:hover {
