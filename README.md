@@ -11,10 +11,17 @@ Bảng ghim todo nằm thẳng trên desktop. Làm cho vui, trước hết để
 | File | Vai trò |
 |---|---|
 | `metadata.json` | Tên, UUID, phiên bản GNOME hỗ trợ |
-| `extension.js` | Toàn bộ logic: `enable()`, `disable()`, todo, lưu file |
-| `stylesheet.css` | Giao diện |
+| `extension.js` | `enable()`, `disable()`, hộp todo, quản lý grab bàn phím/kéo thả |
+| `board.js` | Tờ note, ghim ảnh qua `zenity`, lưu `board.json` và thứ tự chồng lớp |
+| `todoUtils.js` | Đọc/ghi JSON an toàn (`.bak`), xử lý hạn chót `@YYYY-MM-DD`, nhóm `#tag` |
+| `stylesheet.css` | Giao diện hộp todo, tờ note 3 màu và thẻ ảnh |
+| `TEST.md` | Danh sách bước kiểm tra bằng tay cho từng mục |
 
-Dữ liệu: `~/.local/share/pinboard/todos.json`, dạng `[{"text": "...", "done": false}]`
+Dữ liệu trong `~/.local/share/pinboard/`:
+- `todos.json`: danh sách việc `[{text, done, due?, tag?}]`
+- `settings.json`: vị trí hộp todo `{x, y, z?}`
+- `board.json`: các món trên bảng `[{id, type: "note"|"image", x, y, color, text, file, size}]`
+- `images/`: bản sao các ảnh đã ghim (`png`, `jpg`, `webp`)
 
 ## Cài đặt
 Link thư mục code vào chỗ GNOME đọc extension, rồi đăng xuất và đăng nhập lại:
@@ -31,9 +38,9 @@ Link thư mục code vào chỗ GNOME đọc extension, rồi đăng xuất và 
 
 ## Lộ trình
 - [x] Chặng 0: ô trên desktop, nhận chuột và bàn phím
-- [ ] Chặng 1: thêm, tick, xóa, lưu JSON (đã viết code, chưa kiểm tra)
-- [ ] Chặng 2: sửa chỗ khó chịu khi dùng thật (kéo thả vị trí, deadline, chia theo môn)
-- [ ] Chặng 3: bảng ghim có ảnh và tờ note, sắp xếp tự do
+- [ ] Chặng 1: thêm, tick, xóa, lưu JSON (đã hoàn thiện code, chờ kiểm tra tay theo `TEST.md`)
+- [ ] Chặng 2: kéo thả vị trí, deadline, chia theo môn, thanh cuộn & hoàn tác (đã viết code, chờ kiểm tra tay theo `TEST.md`)
+- [ ] Chặng 3: bảng ghim tờ note và ảnh, lưu `board.json` & thứ tự lớp (đã viết code, chờ kiểm tra tay theo `TEST.md`)
 
 ## Vấn đề đã biết
 - Cần tắt DING (icon desktop) thì mới bấm được

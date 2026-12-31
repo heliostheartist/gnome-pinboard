@@ -7,6 +7,13 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {
+    isValidBoardItem,
+    loadJsonSafe,
+    normalizeBoardItem,
+    saveJsonSafe,
+} from './todoUtils.js';
+
 const NOTE_COLORS = ['yellow', 'pink', 'blue'];
 const IMAGE_SIZES = [160, 280, 420];
 const ALLOWED_FORMATS = new Map([
@@ -21,18 +28,22 @@ export function inspectImageFile(path) {
         return null;
     if (!GLib.file_test(path, GLib.FileTest.IS_REGULAR))
         return null;
-    const [fmt, width, height] = GdkPixbuf.Pixbuf.get_file_info(path);
-    if (!fmt || width <= 0 || height <= 0)
+    try {
+        const [fmt, width, height] = GdkPixbuf.Pixbuf.get_file_info(path);
+        if (!fmt || width <= 0 || height <= 0)
+            return null;
+        const ext = ALLOWED_FORMATS.get(fmt.get_name());
+        return ext ? {ext, width, height} : null;
+    } catch (e) {
+        console.error(e);
         return null;
-    const ext = ALLOWED_FORMATS.get(fmt.get_name());
-    if (!ext)
-        return null;
-    return {ext, width, height};
+    }
 }
 
 export class BoardManager {
     constructor(ext) {
         this._ext = ext;
+        this._boardFile = GLib.build_filenamev([ext.dataDir, 'board.json']);
         this._imagesDir = GLib.build_filenamev([ext.dataDir, 'images']);
         this._items = [];
         this._actors = new Map();
@@ -40,6 +51,40 @@ export class BoardManager {
         this._pickingImage = false;
         this._cancellable = new Gio.Cancellable();
         this._activeProc = null;
+
+        this._loadAndMount();
+    }
+
+    get count() {
+        return this._items.length;
+    }
+
+    _loadAndMount() {
+        const seenIds = new Set();
+        const rawList = loadJsonSafe(
+            this._boardFile,
+            [],
+            data => Array.isArray(data) && data.every(item => {
+                if (!isValidBoardItem(item) || seenIds.has(item.id))
+                    return false;
+                seenIds.add(item.id);
+                return true;
+            })
+        );
+
+        this._items = rawList.map(normalizeBoardItem);
+        for (const item of this._items)
+            this._mountItemActor(item);
+    }
+
+    save() {
+        saveJsonSafe(this._ext.dataDir, this._boardFile, this._items);
+    }
+
+    _mountItemActor(item) {
+        return item.type === 'note'
+            ? this._mountNoteActor(item)
+            : this._mountImageActor(item);
     }
 
     _defaultSpawnCoords() {
@@ -52,6 +97,25 @@ export class BoardManager {
             y = (this._ext.box.y - monitor.y) + offset;
         }
         return {x: Math.round(x), y: Math.round(y)};
+    }
+
+    // Đưa món vừa chạm vào lên trên cùng và cập nhật thứ tự trong board.json
+    bringItemToFront(item) {
+        const actor = this._actors.get(item.id);
+        if (actor)
+            actor.get_parent()?.set_child_above_sibling(actor, null);
+
+        const idx = this._items.indexOf(item);
+        if (idx === -1)
+            return;
+
+        this._ext.onBoardItemRaised(idx, this._items.length);
+
+        if (idx !== this._items.length - 1) {
+            this._items.splice(idx, 1);
+            this._items.push(item);
+            this.save();
+        }
     }
 
     createNote() {
@@ -67,6 +131,8 @@ export class BoardManager {
         this._items.push(item);
         const actor = this._mountNoteActor(item);
         this._placeActor(actor, item, true);
+        actor.get_parent()?.set_child_above_sibling(actor, null);
+        this.save();
         return item;
     }
 
@@ -160,6 +226,18 @@ export class BoardManager {
         this._items.push(item);
         const actor = this._mountImageActor(item);
         this._placeActor(actor, item, true);
+        actor.get_parent()?.set_child_above_sibling(actor, null);
+        this.save();
+    }
+
+    _attachRaiseOnTouch(box, item) {
+        box.connect('captured-event', (_actor, event) => {
+            const t = event.type();
+            if (t === Clutter.EventType.BUTTON_PRESS ||
+                t === Clutter.EventType.TOUCH_BEGIN)
+                this.bringItemToFront(item);
+            return Clutter.EVENT_PROPAGATE;
+        });
     }
 
     _mountNoteActor(item) {
@@ -168,6 +246,7 @@ export class BoardManager {
             vertical: true,
             reactive: true,
         });
+        this._attachRaiseOnTouch(box, item);
 
         const topBar = new St.BoxLayout({style_class: 'pinboard-item-bar'});
         const grip = new St.Label({
@@ -201,6 +280,7 @@ export class BoardManager {
 
         const saveNoteText = () => {
             item.text = entry.get_text();
+            this.save();
         };
         const focusNote = () => this._ext.grabModal(box, entry, saveNoteText);
 
@@ -222,10 +302,11 @@ export class BoardManager {
             ct.delete_selection();
             const pos = ct.get_cursor_position();
             ct.insert_text('\n', pos);
-            item.text = entry.get_text();
+            saveNoteText();
         });
         ct.connect('text-changed', () => {
             item.text = entry.get_text();
+            this.save();
             this._placeActor(box, item, false);
         });
 
@@ -245,6 +326,7 @@ export class BoardManager {
             item.color = NOTE_COLORS[nextIdx];
             box.remove_style_class_name(`pinboard-note-${oldColor}`);
             box.add_style_class_name(`pinboard-note-${item.color}`);
+            this.save();
         });
 
         closeBtn.connect('clicked', () => this._removeNote(item));
@@ -254,6 +336,7 @@ export class BoardManager {
             if (monitor) {
                 item.x = Math.round(nx - monitor.x);
                 item.y = Math.round(ny - monitor.y);
+                this.save();
             }
         });
 
@@ -268,6 +351,7 @@ export class BoardManager {
             vertical: true,
             reactive: true,
         });
+        this._attachRaiseOnTouch(box, item);
 
         const topBar = new St.BoxLayout({style_class: 'pinboard-item-bar'});
         const grip = new St.Label({
@@ -296,7 +380,16 @@ export class BoardManager {
         const applyImageSize = () => {
             sizeBtn.label = `${item.size}`;
             const imgPath = GLib.build_filenamev([this._imagesDir, item.file]);
-            const [fmt, origW, origH] = GdkPixbuf.Pixbuf.get_file_info(imgPath);
+            let fmt = null;
+            let origW = 0;
+            let origH = 0;
+            try {
+                if (GLib.file_test(imgPath, GLib.FileTest.IS_REGULAR))
+                    [fmt, origW, origH] = GdkPixbuf.Pixbuf.get_file_info(imgPath);
+            } catch (e) {
+                console.error(e);
+            }
+
             if (!fmt || origW <= 0 || origH <= 0) {
                 const missing = new St.Label({
                     text: `Thiếu ảnh: ${item.file}`,
@@ -328,6 +421,7 @@ export class BoardManager {
             item.size = IMAGE_SIZES[(curIdx + 1) % IMAGE_SIZES.length];
             applyImageSize();
             this._placeActor(box, item, false);
+            this.save();
         });
 
         closeBtn.connect('clicked', () => this._removeImage(item));
@@ -337,6 +431,7 @@ export class BoardManager {
             if (monitor) {
                 item.x = Math.round(nx - monitor.x);
                 item.y = Math.round(ny - monitor.y);
+                this.save();
             }
         });
 
@@ -355,31 +450,37 @@ export class BoardManager {
             this._ext.releaseKeyboard();
 
         this._items.splice(idx, 1);
+        this._ext.onBoardItemRemoved(idx);
         if (actor) {
             actor.destroy();
             this._actors.delete(item.id);
         }
+        this.save();
 
         const snapshot = {...item};
         this._ext.registerUndo(() => {
-            this._items.splice(Math.min(idx, this._items.length), 0, snapshot);
+            this._items.push(snapshot);
             const restored = this._mountNoteActor(snapshot);
             this._placeActor(restored, snapshot, false);
+            restored.get_parent()?.set_child_above_sibling(restored, null);
+            this.save();
         });
     }
 
-    // Gỡ ảnh khỏi bảng và xóa luôn bản đã chép trong images/
+    // Gỡ ảnh khỏi bảng, xóa bản chép trong images/ và cập nhật board.json
     _removeImage(item) {
         const idx = this._items.indexOf(item);
         if (idx === -1)
             return;
 
         this._items.splice(idx, 1);
+        this._ext.onBoardItemRemoved(idx);
         const actor = this._actors.get(item.id);
         if (actor) {
             actor.destroy();
             this._actors.delete(item.id);
         }
+        this.save();
 
         if (item.file) {
             const imgPath = GLib.build_filenamev([this._imagesDir, item.file]);
@@ -401,8 +502,22 @@ export class BoardManager {
         }
     }
 
-    placeAll() {
-        for (const item of this._items) {
+    // Đặt lại vị trí và khôi phục đúng thứ tự chồng lớp với hộp todo (todoZ)
+    placeAndRestackAll(todoBox, todoZ) {
+        const split = Math.min(Math.max(0, todoZ), this._items.length);
+        for (let i = 0; i < split; i++) {
+            const item = this._items[i];
+            const actor = this._actors.get(item.id);
+            if (actor) {
+                this._placeActor(actor, item, false);
+                actor.get_parent()?.set_child_above_sibling(actor, null);
+            }
+        }
+
+        todoBox?.get_parent()?.set_child_above_sibling(todoBox, null);
+
+        for (let i = split; i < this._items.length; i++) {
+            const item = this._items[i];
             const actor = this._actors.get(item.id);
             if (actor) {
                 this._placeActor(actor, item, false);

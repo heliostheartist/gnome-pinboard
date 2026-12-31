@@ -81,3 +81,16 @@ dbus-run-session -- gnome-shell --nested --wayland
   - Kéo thanh `⠿ Ảnh` -> khung ảnh di chuyển và bị kẹp trong vùng làm việc màn hình chính.
   - Bấm nút cỡ (`280` -> `420` -> `160` -> `280`) -> chiều rộng ảnh đổi qua 3 cỡ **160px, 280px, 420px** và chiều cao tự co giãn giữ nguyên tỉ lệ ảnh.
   - Bấm `✕` trên khung ảnh -> ảnh biến mất khỏi bảng và file bản sao tương ứng trong `~/.local/share/pinboard/images/` bị xóa luôn.
+
+## 3c. Lưu và thứ tự
+- [ ] **Lưu `board.json` đầy đủ**:
+  - Tạo vài tờ note (gõ chữ, đổi màu, kéo sang chỗ khác) và ghim vài tấm ảnh (đổi cỡ, kéo sang chỗ khác) -> kiểm tra `~/.local/share/pinboard/board.json` có mảng các phần tử `{id, type: "note"|"image", x, y, ...}` được cập nhật ngay sau mỗi thao tác.
+- [ ] **Món vừa chạm vào nằm trên cùng**:
+  - Kéo một tờ note, một tấm ảnh và hộp todo chồng một phần lên nhau.
+  - Bấm lần lượt vào từng món (note, ảnh, hộp todo) -> món vừa bấm lập tức nổi lên trên các món còn lại.
+- [ ] **Giữ vị trí, nội dung, thứ tự sau khi khởi động lại**:
+  - Đóng nested shell rồi mở lại (hoặc đăng nhập lại / khởi động lại máy) -> toàn bộ hộp todo, tờ note (nội dung nhiều dòng, màu), ảnh (kích cỡ) hiện lại đúng vị trí và đúng thứ tự chồng lớp trước khi tắt.
+- [ ] **Thiếu file ảnh không làm crash**:
+  - Xóa tay một file ảnh trong `~/.local/share/pinboard/images/` khi bản ghi của nó vẫn còn trong `board.json`, rồi mở lại nested shell -> extension không crash, thẻ ảnh hiện thông báo `Thiếu ảnh: ...` và vẫn bấm `✕` để dọn đi được.
+- [ ] **Mọi món vẫn nằm dưới cửa sổ**:
+  - Mở một cửa sổ ứng dụng (Terminal, Files, Trình duyệt) kéo qua vùng có hộp todo, tờ note và ảnh -> cửa sổ ứng dụng luôn che lên trên tất cả các món của Pinboard.

@@ -1,6 +1,6 @@
 {
   "uuid": "pinboard@helios.local",
   "name": "Pinboard",
-  "description": "Bang ghim todo tren desktop (chang 0: thu chuot va ban phim)",
+  "description": "Bảng ghim cá nhân trên desktop: việc cần làm, tờ note và ảnh",
   "shell-version": ["46"]
 }

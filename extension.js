@@ -125,9 +125,13 @@ export default class PinboardExtension extends Extension {
             return Clutter.EVENT_PROPAGATE;
         });
 
-        // Esc: trả bàn phím
+        // Chạm vào hộp todo thì đưa hộp todo lên trên cùng trong bảng ghim
         this._box.connect('captured-event', (_actor, event) => {
-            if (event.type() === Clutter.EventType.KEY_PRESS &&
+            const t = event.type();
+            if (t === Clutter.EventType.BUTTON_PRESS ||
+                t === Clutter.EventType.TOUCH_BEGIN)
+                this._bringTodoToFront();
+            if (t === Clutter.EventType.KEY_PRESS &&
                 event.get_key_symbol() === Clutter.KEY_Escape) {
                 this.releaseKeyboard();
                 return Clutter.EVENT_STOP;
@@ -238,9 +242,39 @@ export default class PinboardExtension extends Extension {
             {x: 80, y: 80},
             d => d !== null && typeof d === 'object' && !Array.isArray(d) &&
                 typeof d.x === 'number' && Number.isFinite(d.x) &&
-                typeof d.y === 'number' && Number.isFinite(d.y)
+                typeof d.y === 'number' && Number.isFinite(d.y) &&
+                (d.z === undefined || (typeof d.z === 'number' && Number.isFinite(d.z)))
         );
-        return {x: data.x, y: data.y};
+        const res = {x: data.x, y: data.y};
+        if (data.z !== undefined)
+            res.z = Math.max(0, Math.round(data.z));
+        return res;
+    }
+
+    _bringTodoToFront() {
+        this._box?.get_parent()?.set_child_above_sibling(this._box, null);
+        if (!this._board)
+            return;
+        if (this._pos.z !== this._board.count) {
+            this._pos.z = this._board.count;
+            this._saveSettings();
+        }
+    }
+
+    onBoardItemRaised(oldIndex, totalCount) {
+        const curZ = this._pos.z ?? 0;
+        if (oldIndex < curZ) {
+            this._pos.z = Math.max(0, Math.min(curZ - 1, totalCount));
+            this._saveSettings();
+        }
+    }
+
+    onBoardItemRemoved(removedIndex) {
+        const curZ = this._pos.z ?? 0;
+        if (removedIndex < curZ) {
+            this._pos.z = Math.max(0, curZ - 1);
+            this._saveSettings();
+        }
     }
 
     _saveSettings() {
@@ -399,8 +433,11 @@ export default class PinboardExtension extends Extension {
 
     _placeAll() {
         this._placeTodoBox();
-        this._box?.get_parent()?.set_child_above_sibling(this._box, null);
-        this._board?.placeAll();
+        const todoZ = this._pos.z ?? 0;
+        if (this._board)
+            this._board.placeAndRestackAll(this._box, todoZ);
+        else
+            this._box?.get_parent()?.set_child_above_sibling(this._box, null);
     }
 
     grabModal(actor, focusTarget, onRelease) {

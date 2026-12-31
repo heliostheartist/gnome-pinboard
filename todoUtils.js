@@ -154,3 +154,58 @@ export function isValidTodo(item) {
         return false;
     return true;
 }
+
+const VALID_COLORS = new Set(['yellow', 'pink', 'blue']);
+const VALID_SIZES = new Set([160, 280, 420]);
+
+// Kiểm tra một phần tử trong board.json (note hoặc image)
+export function isValidBoardItem(item) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item))
+        return false;
+    if (typeof item.id !== 'string' || !item.id.trim())
+        return false;
+    if (typeof item.x !== 'number' || !Number.isFinite(item.x) ||
+        typeof item.y !== 'number' || !Number.isFinite(item.y))
+        return false;
+
+    if (item.type === 'note') {
+        if (item.color !== undefined && !VALID_COLORS.has(item.color))
+            return false;
+        if (item.text !== undefined && typeof item.text !== 'string')
+            return false;
+        return true;
+    }
+
+    if (item.type === 'image') {
+        if (typeof item.file !== 'string' || !item.file.trim() ||
+            item.file.includes('/') || item.file.includes('..'))
+            return false;
+        if (item.size !== undefined && !VALID_SIZES.has(item.size))
+            return false;
+        return true;
+    }
+
+    return false;
+}
+
+// Chuẩn hóa bản ghi board.json về đúng lược đồ {id, type, x, y, color, text, file, size}
+export function normalizeBoardItem(raw) {
+    if (raw.type === 'note') {
+        return {
+            id: raw.id,
+            type: 'note',
+            x: Math.round(raw.x),
+            y: Math.round(raw.y),
+            color: raw.color ?? 'yellow',
+            text: raw.text ?? '',
+        };
+    }
+    return {
+        id: raw.id,
+        type: 'image',
+        x: Math.round(raw.x),
+        y: Math.round(raw.y),
+        file: raw.file,
+        size: raw.size ?? 280,
+    };
+}
