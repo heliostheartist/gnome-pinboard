@@ -31,21 +31,27 @@ export default class PinboardExtension extends Extension {
         this._box.add_child(this._entry);
         this._render();
 
-        // Bấm vào ô nhập: giành bàn phím
+        // Bấm vào ô nhập (kể cả vùng đệm): giành bàn phím
+        this._entry.connect('button-press-event', () => {
+            this._grabKeyboard();
+            return Clutter.EVENT_PROPAGATE;
+        });
         this._entry.clutter_text.connect('button-press-event', () => {
             this._grabKeyboard();
             return Clutter.EVENT_PROPAGATE;
         });
 
-        // Enter: thêm việc mới
-        this._entry.clutter_text.connect('activate', () => {
-            const text = this._entry.get_text().trim();
-            if (text) {
-                this._todos.push({text, done: false});
-                this._entry.set_text('');
-                this._changed();
+        // Enter: thêm việc mới và trả bàn phím
+        this._entry.clutter_text.connect('activate', () => this._submit());
+        this._box.connect('key-press-event', (_actor, event) => {
+            const sym = event.get_key_symbol();
+            if (sym === Clutter.KEY_Return ||
+                sym === Clutter.KEY_KP_Enter ||
+                sym === Clutter.KEY_ISO_Enter) {
+                this._submit();
+                return Clutter.EVENT_STOP;
             }
-            this._releaseKeyboard();
+            return Clutter.EVENT_PROPAGATE;
         });
 
         // Esc: trả bàn phím
@@ -66,14 +72,31 @@ export default class PinboardExtension extends Extension {
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._place());
     }
 
+    _submit() {
+        const text = this._entry.get_text().trim();
+        this._entry.set_text('');
+        if (text) {
+            this._todos.push({text, done: false});
+            this._changed();
+        }
+        this._releaseKeyboard();
+    }
+
     _load() {
         if (!GLib.file_test(this._file, GLib.FileTest.EXISTS))
             return [];
         try {
             const [, bytes] = GLib.file_get_contents(this._file);
-            const data = JSON.parse(new TextDecoder().decode(bytes));
-            if (!Array.isArray(data))
-                throw new Error('todos.json không phải là mảng');
+            const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+            const data = JSON.parse(text);
+            const hopLe = item =>
+                item !== null &&
+                typeof item === 'object' &&
+                !Array.isArray(item) &&
+                typeof item.text === 'string' &&
+                typeof item.done === 'boolean';
+            if (!Array.isArray(data) || !data.every(hopLe))
+                throw new Error('todos.json không đúng định dạng mảng công việc');
             return data;
         } catch (e) {
             console.error(e);
@@ -84,8 +107,12 @@ export default class PinboardExtension extends Extension {
     }
 
     _changed() {
-        GLib.mkdir_with_parents(this._dir, 0o700);
-        GLib.file_set_contents(this._file, JSON.stringify(this._todos, null, 2));
+        try {
+            GLib.mkdir_with_parents(this._dir, 0o700);
+            GLib.file_set_contents(this._file, JSON.stringify(this._todos, null, 2));
+        } catch (e) {
+            console.error(e);
+        }
         this._render();
     }
 
@@ -119,6 +146,9 @@ export default class PinboardExtension extends Extension {
             row.add_child(remove);
             this._list.add_child(row);
         });
+
+        if (this._grab)
+            this._entry.grab_key_focus();
     }
 
     _place() {
@@ -131,9 +161,8 @@ export default class PinboardExtension extends Extension {
 
     // Khi đang "modal", mọi phím và chuột đi vào hộp của mình
     _grabKeyboard() {
-        if (this._grab)
-            return;
-        this._grab = Main.pushModal(this._box);
+        if (!this._grab)
+            this._grab = Main.pushModal(this._box);
         this._entry.grab_key_focus();
     }
 
@@ -147,11 +176,16 @@ export default class PinboardExtension extends Extension {
     // GNOME gọi disable() khi tắt: phải dọn hết những gì enable() tạo ra
     disable() {
         this._releaseKeyboard();
-        Main.layoutManager.disconnect(this._monitorsId);
+        if (this._monitorsId) {
+            Main.layoutManager.disconnect(this._monitorsId);
+            this._monitorsId = null;
+        }
         this._box.destroy();
         this._box = null;
         this._entry = null;
         this._list = null;
         this._todos = null;
+        this._dir = null;
+        this._file = null;
     }
 }
