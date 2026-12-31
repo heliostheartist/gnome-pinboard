@@ -32,3 +32,12 @@ dbus-run-session -- gnome-shell --nested --wayland
 - [ ] **Khôi phục và đổi màn hình**:
   - Đóng nested shell rồi mở lại (hoặc đăng xuất/đăng nhập lại) -> bảng xuất hiện đúng vị trí đã kéo.
   - Đổi độ phân giải hoặc cắm/rút màn hình phụ -> bảng vẫn nằm gọn trong vùng làm việc màn hình chính, không biến mất ra ngoài màn hình.
+
+## 2b. Deadline
+- [ ] **Nhập hạn chót hợp lệ**: Gõ `Nộp bài OS @2027-01-15` rồi nhấn `Enter` -> dòng việc hiện chữ `Nộp bài OS` (đã bỏ `@2027-01-15`), bên cạnh hiện `15/01`, file `todos.json` có trường `"due": "2027-01-15"`.
+- [ ] **Tô màu theo ngày & trạng thái xong**:
+  - Thêm một việc có hạn bằng đúng ngày hôm nay (vd. `@2026-12-31`) -> nhãn ngày tô **màu cam** đậm.
+  - Thêm một việc có hạn ngày hôm qua (vd. `@2026-12-30`) -> nhãn ngày tô **màu đỏ** đậm.
+  - Bấm `☐` đánh dấu hoàn thành (`☑`) cho hai việc trên -> nhãn ngày hết màu cam/đỏ, chuyển sang màu xám gạch ngang.
+- [ ] **Ngày không hợp lệ**: Gõ `Kiểm tra lịch @2027-02-30` rồi nhấn `Enter` -> chuỗi `@2027-02-30` được giữ nguyên trong nội dung việc, không sinh nhãn ngày riêng.
+- [ ] **Tự vẽ lại khi sang ngày mới**: Để bảng qua nửa đêm (hoặc đổi giờ hệ thống tiến thêm 1 ngày và đợi tối đa 3 phút) -> việc có hạn ngày cũ tự chuyển từ bình thường sang cam, hoặc từ cam sang đỏ mà không cần đăng nhập lại.

@@ -5,24 +5,34 @@ import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {
+    formatDue,
+    isValidTodo,
+    loadJsonSafe,
+    parseTodoInput,
+    saveJsonSafe,
+    todayString,
+} from './todoUtils.js';
+
 export default class PinboardExtension extends Extension {
     // GNOME gọi enable() khi bật extension
     enable() {
         this._grab = null;
         this._dragGrab = null;
+        this._today = todayString();
 
         // Thư mục lưu dữ liệu: ~/.local/share/pinboard/
         this._dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'pinboard']);
         this._file = GLib.build_filenamev([this._dir, 'todos.json']);
         this._settingsFile = GLib.build_filenamev([this._dir, 'settings.json']);
-        this._todos = this._load(); // mỗi việc: {text, done}
+        this._todos = this._load(); // mỗi việc: {text, done, due?}
         this._pos = this._loadSettings(); // {x, y} tương đối theo màn hình chính
 
         // Cái hộp chính, xếp con theo chiều dọc
         this._box = new St.BoxLayout({
             style_class: 'pinboard',
             vertical: true,
-            reactive: true, // cho phép nhận chuột
+            reactive: true,
         });
 
         const title = new St.Label({
@@ -31,7 +41,7 @@ export default class PinboardExtension extends Extension {
             reactive: true,
         });
         this._list = new St.BoxLayout({vertical: true, style_class: 'pinboard-list'});
-        this._entry = new St.Entry({hint_text: 'Thêm việc rồi nhấn Enter', can_focus: true});
+        this._entry = new St.Entry({hint_text: 'Thêm việc (@YYYY-MM-DD)', can_focus: true});
 
         this._box.add_child(title);
         this._box.add_child(this._list);
@@ -80,6 +90,27 @@ export default class PinboardExtension extends Extension {
         // Đổi màn hình hoặc vùng làm việc (dock/thanh trên) thì đặt lại
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._place());
         this._workareasId = global.display.connect('workareas-changed', () => this._place());
+
+        // Kiểm tra mỗi 3 phút để tự tô màu lại hạn chót khi sang ngày mới
+        this._dayTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 180, () => {
+            const nowDay = todayString();
+            if (nowDay !== this._today) {
+                this._today = nowDay;
+                this._render();
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _submit() {
+        const raw = this._entry.get_text();
+        this._entry.set_text('');
+        const todo = parseTodoInput(raw);
+        if (todo) {
+            this._todos.push(todo);
+            this._changed();
+        }
+        this._releaseKeyboard();
     }
 
     // Kéo thả hộp todo bằng thanh tiêu đề
@@ -143,33 +174,32 @@ export default class PinboardExtension extends Extension {
         this._dragGrab = null;
     }
 
+    _load() {
+        return loadJsonSafe(
+            this._file,
+            [],
+            data => Array.isArray(data) && data.every(isValidTodo)
+        );
+    }
+
     _loadSettings() {
-        const macDinh = {x: 80, y: 80};
-        if (!GLib.file_test(this._settingsFile, GLib.FileTest.EXISTS))
-            return macDinh;
-        try {
-            const [, bytes] = GLib.file_get_contents(this._settingsFile);
-            const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
-            const data = JSON.parse(text);
-            if (!data || typeof data !== 'object' || Array.isArray(data) ||
-                typeof data.x !== 'number' || !Number.isFinite(data.x) ||
-                typeof data.y !== 'number' || !Number.isFinite(data.y))
-                throw new Error('settings.json không đúng định dạng {x, y}');
-            return {x: data.x, y: data.y};
-        } catch (e) {
-            console.error(e);
-            GLib.rename(this._settingsFile, `${this._settingsFile}.bak`);
-            return macDinh;
-        }
+        const data = loadJsonSafe(
+            this._settingsFile,
+            {x: 80, y: 80},
+            d => d !== null && typeof d === 'object' && !Array.isArray(d) &&
+                typeof d.x === 'number' && Number.isFinite(d.x) &&
+                typeof d.y === 'number' && Number.isFinite(d.y)
+        );
+        return {x: data.x, y: data.y};
     }
 
     _saveSettings() {
-        try {
-            GLib.mkdir_with_parents(this._dir, 0o700);
-            GLib.file_set_contents(this._settingsFile, JSON.stringify(this._pos, null, 2));
-        } catch (e) {
-            console.error(e);
-        }
+        saveJsonSafe(this._dir, this._settingsFile, this._pos);
+    }
+
+    _changed() {
+        saveJsonSafe(this._dir, this._file, this._todos);
+        this._render();
     }
 
     // Kẹp tọa độ actor nằm gọn trong vùng làm việc của màn hình chính
@@ -193,52 +223,9 @@ export default class PinboardExtension extends Extension {
         ];
     }
 
-    _submit() {
-        const text = this._entry.get_text().trim();
-        this._entry.set_text('');
-        if (text) {
-            this._todos.push({text, done: false});
-            this._changed();
-        }
-        this._releaseKeyboard();
-    }
-
-    _load() {
-        if (!GLib.file_test(this._file, GLib.FileTest.EXISTS))
-            return [];
-        try {
-            const [, bytes] = GLib.file_get_contents(this._file);
-            const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
-            const data = JSON.parse(text);
-            const hopLe = item =>
-                item !== null &&
-                typeof item === 'object' &&
-                !Array.isArray(item) &&
-                typeof item.text === 'string' &&
-                typeof item.done === 'boolean';
-            if (!Array.isArray(data) || !data.every(hopLe))
-                throw new Error('todos.json không đúng định dạng mảng công việc');
-            return data;
-        } catch (e) {
-            console.error(e);
-            // File hỏng: đổi tên để giữ lại, không ghi đè mất
-            GLib.rename(this._file, `${this._file}.bak`);
-            return [];
-        }
-    }
-
-    _changed() {
-        try {
-            GLib.mkdir_with_parents(this._dir, 0o700);
-            GLib.file_set_contents(this._file, JSON.stringify(this._todos, null, 2));
-        } catch (e) {
-            console.error(e);
-        }
-        this._render();
-    }
-
     // Vẽ lại cả danh sách từ mảng this._todos
     _render() {
+        this._today = todayString();
         this._list.destroy_all_children();
 
         this._todos.forEach((todo, i) => {
@@ -250,8 +237,29 @@ export default class PinboardExtension extends Extension {
                 y_align: Clutter.ActorAlign.CENTER,
                 style_class: todo.done ? 'pinboard-done' : '',
             });
-            const remove = new St.Button({label: '✕', style_class: 'pinboard-button'});
             label.clutter_text.line_wrap = true;
+
+            row.add_child(tick);
+            row.add_child(label);
+
+            if (todo.due) {
+                let dueClass = 'pinboard-due';
+                if (todo.done)
+                    dueClass += ' pinboard-done';
+                else if (todo.due < this._today)
+                    dueClass += ' pinboard-due-overdue';
+                else if (todo.due === this._today)
+                    dueClass += ' pinboard-due-today';
+
+                row.add_child(new St.Label({
+                    text: formatDue(todo.due),
+                    y_align: Clutter.ActorAlign.CENTER,
+                    style_class: dueClass,
+                }));
+            }
+
+            const remove = new St.Button({label: '✕', style_class: 'pinboard-button'});
+            row.add_child(remove);
 
             tick.connect('clicked', () => {
                 todo.done = !todo.done;
@@ -262,9 +270,6 @@ export default class PinboardExtension extends Extension {
                 this._changed();
             });
 
-            row.add_child(tick);
-            row.add_child(label);
-            row.add_child(remove);
             this._list.add_child(row);
         });
 
@@ -301,6 +306,10 @@ export default class PinboardExtension extends Extension {
 
     // GNOME gọi disable() khi tắt: phải dọn hết những gì enable() tạo ra
     disable() {
+        if (this._dayTimerId) {
+            GLib.source_remove(this._dayTimerId);
+            this._dayTimerId = 0;
+        }
         this._releaseDrag();
         this._releaseKeyboard();
         if (this._monitorsId) {
@@ -317,6 +326,7 @@ export default class PinboardExtension extends Extension {
         this._list = null;
         this._todos = null;
         this._pos = null;
+        this._today = null;
         this._dir = null;
         this._file = null;
         this._settingsFile = null;

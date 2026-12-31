@@ -36,3 +36,18 @@
     color: #888888;
     text-decoration: line-through;
 }
+
+.pinboard-due {
+    font-size: 0.9em;
+    color: #555555;
+}
+
+.pinboard-due-today {
+    color: #d95f02;
+    font-weight: bold;
+}
+
+.pinboard-due-overdue {
+    color: #c62828;
+    font-weight: bold;
+}
