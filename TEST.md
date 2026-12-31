@@ -70,3 +70,14 @@ dbus-run-session -- gnome-shell --nested --wayland
 - [ ] **Kéo thả & xóa có hoàn tác**:
   - Giữ chuột vào thanh trên cùng (`⠿ Note`) để kéo -> tờ note di chuyển mượt và bị kẹp trong vùng làm việc của màn hình chính.
   - Bấm `✕` trên tờ note -> tờ note biến mất, nút **Hoàn tác** trên hộp todo hiện ra trong 5 giây; bấm **Hoàn tác** -> tờ note xuất hiện trở lại đúng vị trí, màu và nội dung.
+
+## 3b. Ảnh
+- [ ] **Mở hộp chọn ảnh bất đồng bộ & trả grab trước khi mở**:
+  - Bấm ô nhập để đang giữ bàn phím, sau đó bấm nút **+ Ảnh** trên hộp todo -> grab được trả ngay, cửa sổ `zenity --file-selection` mở lên bình thường, dùng được chuột/bàn phím trong `zenity` và desktop không bị đơ trong lúc hộp thoại đang mở.
+- [ ] **Chỉ nhận png, jpg, webp & chép vào `images/`**:
+  - Chọn một file `.png`, `.jpg` hoặc `.webp` -> ảnh hiện lên bảng đúng tỉ lệ gốc (không bị méo), đồng thời một bản sao được tạo trong `~/.local/share/pinboard/images/`.
+  - Thử chọn file không phải ảnh hợp lệ (vd. `.txt` hoặc `.txt` đổi đuôi thành `.png`) -> hiện thông báo từ chối, không crash và không chép rác vào `images/`.
+- [ ] **Kéo thả, đổi 3 cỡ & xóa bản chép**:
+  - Kéo thanh `⠿ Ảnh` -> khung ảnh di chuyển và bị kẹp trong vùng làm việc màn hình chính.
+  - Bấm nút cỡ (`280` -> `420` -> `160` -> `280`) -> chiều rộng ảnh đổi qua 3 cỡ **160px, 280px, 420px** và chiều cao tự co giãn giữ nguyên tỉ lệ ảnh.
+  - Bấm `✕` trên khung ảnh -> ảnh biến mất khỏi bảng và file bản sao tương ứng trong `~/.local/share/pinboard/images/` bị xóa luôn.

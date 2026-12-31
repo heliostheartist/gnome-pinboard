@@ -66,6 +66,25 @@
     color: #666666;
 }
 
+.pinboard-image-card {
+    padding: 8px;
+    spacing: 6px;
+    border-radius: 10px;
+    background-color: #ffffff;
+    color: #222222;
+}
+
+.pinboard-image-pic {
+    border-radius: 6px;
+}
+
+.pinboard-image-missing {
+    padding: 12px;
+    border-radius: 6px;
+    background-color: #f5e6e6;
+    color: #a12727;
+}
+
 .pinboard StEntry {
     color: #222222;
     background-color: #ffffff;

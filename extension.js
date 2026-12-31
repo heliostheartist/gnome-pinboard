@@ -53,8 +53,13 @@ export default class PinboardExtension extends Extension {
             label: '+ Note',
             style_class: 'pinboard-mini-btn',
         });
+        const addImageBtn = new St.Button({
+            label: '+ Ảnh',
+            style_class: 'pinboard-mini-btn',
+        });
         header.add_child(title);
         header.add_child(addNoteBtn);
+        header.add_child(addImageBtn);
 
         this._list = new St.BoxLayout({vertical: true, style_class: 'pinboard-list'});
         this._scrollView = new St.ScrollView({
@@ -80,6 +85,7 @@ export default class PinboardExtension extends Extension {
         Main.layoutManager._backgroundGroup.add_child(this._box);
         this._board = new BoardManager(this);
         addNoteBtn.connect('clicked', () => this._board.createNote());
+        addImageBtn.connect('clicked', () => this._board.pickAndCreateImage());
 
         this._render();
         this._placeAll();
@@ -146,6 +152,10 @@ export default class PinboardExtension extends Extension {
         return this._box;
     }
 
+    get dataDir() {
+        return this._dir;
+    }
+
     get modalActor() {
         return this._modalActor;
     }
@@ -198,7 +208,7 @@ export default class PinboardExtension extends Extension {
                 const [nx, ny] = this.clampToWorkArea(
                     targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
                 targetActor.set_position(nx, ny);
-                this._releaseDrag();
+                this.releaseDrag();
                 onDrop?.(nx, ny);
                 return Clutter.EVENT_STOP;
             }
@@ -207,7 +217,7 @@ export default class PinboardExtension extends Extension {
         });
     }
 
-    _releaseDrag() {
+    releaseDrag() {
         if (!this._dragGrab)
             return;
         this._dragGrab.dismiss();
@@ -424,7 +434,7 @@ export default class PinboardExtension extends Extension {
             GLib.source_remove(this._dayTimerId);
             this._dayTimerId = 0;
         }
-        this._releaseDrag();
+        this.releaseDrag();
         this.releaseKeyboard();
         if (this._monitorsId) {
             Main.layoutManager.disconnect(this._monitorsId);
