@@ -21,6 +21,8 @@ export default class PinboardExtension extends Extension {
         this._grab = null;
         this._dragGrab = null;
         this._today = todayString();
+        this._lastDeleted = null;
+        this._undoTimerId = 0;
 
         // Thư mục lưu dữ liệu: ~/.local/share/pinboard/
         this._dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'pinboard']);
@@ -42,10 +44,24 @@ export default class PinboardExtension extends Extension {
             reactive: true,
         });
         this._list = new St.BoxLayout({vertical: true, style_class: 'pinboard-list'});
+        this._scrollView = new St.ScrollView({
+            style_class: 'pinboard-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            overlay_scrollbars: true,
+            child: this._list,
+        });
+        this._undoBtn = new St.Button({
+            label: 'Hoàn tác',
+            style_class: 'pinboard-button pinboard-undo',
+            visible: false,
+        });
+        this._undoBtn.connect('clicked', () => this._undoDelete());
         this._entry = new St.Entry({hint_text: 'Thêm việc (#môn @YYYY-MM-DD)', can_focus: true});
 
         this._box.add_child(title);
-        this._box.add_child(this._list);
+        this._box.add_child(this._scrollView);
+        this._box.add_child(this._undoBtn);
         this._box.add_child(this._entry);
         this._render();
 
@@ -273,23 +289,66 @@ export default class PinboardExtension extends Extension {
                     todo.done = !todo.done;
                     this._changed();
                 });
-                remove.connect('clicked', () => {
-                    const idx = this._todos.indexOf(todo);
-                    if (idx !== -1) {
-                        this._todos.splice(idx, 1);
-                        this._changed();
-                    }
-                });
+                remove.connect('clicked', () => this._deleteTodo(todo));
 
                 this._list.add_child(row);
             }
         }
+
+        this._scrollView.visible = this._todos.length > 0;
 
         if (this._box.get_parent())
             this._place();
 
         if (this._grab)
             this._entry.grab_key_focus();
+    }
+
+    _deleteTodo(todo) {
+        const idx = this._todos.indexOf(todo);
+        if (idx === -1)
+            return;
+        this._todos.splice(idx, 1);
+        this._showUndo(todo, idx);
+        this._changed();
+    }
+
+    _showUndo(todo, index) {
+        if (this._undoTimerId) {
+            GLib.source_remove(this._undoTimerId);
+            this._undoTimerId = 0;
+        }
+        this._lastDeleted = {todo, index};
+        this._undoBtn.show();
+        this._undoTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 5, () => {
+            this._undoTimerId = 0;
+            this._lastDeleted = null;
+            if (this._undoBtn) {
+                this._undoBtn.hide();
+                if (this._box?.get_parent())
+                    this._place();
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _undoDelete() {
+        if (!this._lastDeleted)
+            return;
+        const {todo, index} = this._lastDeleted;
+        this._clearUndo();
+        this._todos.splice(Math.min(index, this._todos.length), 0, todo);
+        this._changed();
+    }
+
+    _clearUndo() {
+        if (this._undoTimerId) {
+            GLib.source_remove(this._undoTimerId);
+            this._undoTimerId = 0;
+        }
+        this._lastDeleted = null;
+        if (this._undoBtn)
+            this._undoBtn.hide();
     }
 
     _place() {
@@ -318,6 +377,7 @@ export default class PinboardExtension extends Extension {
 
     // GNOME gọi disable() khi tắt: phải dọn hết những gì enable() tạo ra
     disable() {
+        this._clearUndo();
         if (this._dayTimerId) {
             GLib.source_remove(this._dayTimerId);
             this._dayTimerId = 0;
@@ -336,6 +396,8 @@ export default class PinboardExtension extends Extension {
         this._box = null;
         this._entry = null;
         this._list = null;
+        this._scrollView = null;
+        this._undoBtn = null;
         this._todos = null;
         this._pos = null;
         this._today = null;

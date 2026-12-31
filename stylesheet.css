@@ -27,6 +27,15 @@
     color: #777777;
 }
 
+.pinboard-scroll {
+    max-height: 400px;
+}
+
+.pinboard-undo {
+    font-weight: bold;
+    background-color: #d8be42;
+}
+
 .pinboard-list,
 .pinboard-row {
     spacing: 8px;

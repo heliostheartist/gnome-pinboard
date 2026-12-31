@@ -52,3 +52,11 @@ dbus-run-session -- gnome-shell --nested --wayland
 - [ ] **Tick và xóa đúng việc sau khi sắp xếp**:
   - Khi danh sách đã tự sắp xếp lại thứ tự khác với lúc nhập, bấm `☐` ở một dòng ở giữa -> đúng việc đó đổi trạng thái và tự dồn xuống dưới phần đã xong của nhóm.
   - Bấm `✕` ở một việc bất kỳ -> đúng việc đó bị xóa, các việc còn lại giữ nguyên.
+
+## 2d. Dễ dùng
+- [ ] **Cuộn danh sách khi cao quá 400px**:
+  - Thêm khoảng 12-15 việc để danh sách dài vượt 400px -> phần danh sách không dài vượt quá 400px mà xuất hiện thanh cuộn, lăn chuột lên/xuống xem được toàn bộ việc, ô nhập vẫn nằm cố định bên dưới.
+- [ ] **Hoàn tác xóa trong 5 giây (chỉ cho việc vừa xóa)**:
+  - Xóa việc A -> nút **Hoàn tác** hiện ra bên dưới danh sách; bấm **Hoàn tác** trong vòng 5 giây -> việc A quay lại đúng nhóm/trạng thái/hạn chót và được lưu lại vào `todos.json`, nút **Hoàn tác** ẩn đi.
+  - Xóa việc A rồi xóa tiếp việc B ngay lập tức, sau đó bấm **Hoàn tác** -> chỉ có việc B (việc vừa xóa gần nhất) được khôi phục, nút **Hoàn tác** ẩn đi.
+  - Xóa một việc rồi đợi quá 5 giây không bấm -> nút **Hoàn tác** tự biến mất.
