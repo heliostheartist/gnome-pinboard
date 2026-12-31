@@ -1,0 +1,33 @@
+.pinboard {
+    width: 280px;
+    padding: 16px;
+    spacing: 10px;
+    border-radius: 12px;
+    background-color: #fff3b0;
+    color: #222222;
+}
+
+.pinboard StEntry {
+    color: #222222;
+    background-color: #ffffff;
+}
+
+.pinboard-button {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: #e0c95a;
+}
+
+.pinboard StEntry StLabel.hint-text {
+    color: #777777;
+}
+
+.pinboard-list,
+.pinboard-row {
+    spacing: 8px;
+}
+
+.pinboard-done {
+    color: #888888;
+    text-decoration: line-through;
+}

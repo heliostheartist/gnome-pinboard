@@ -1,0 +1,6 @@
+{
+  "uuid": "pinboard@helios.local",
+  "name": "Pinboard",
+  "description": "Bang ghim todo tren desktop (chang 0: thu chuot va ban phim)",
+  "shell-version": ["46"]
+}
