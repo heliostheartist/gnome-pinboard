@@ -85,6 +85,96 @@
     color: #a12727;
 }
 
+/* Lịch tháng mini chọn hạn chót */
+.pinboard-calendar {
+    padding: 10px;
+    spacing: 6px;
+    border-radius: 12px;
+    background-color: #24201d;
+    border: 1px solid #443d36;
+    color: #e7dfd5;
+}
+
+.pinboard-cal-nav {
+    spacing: 6px;
+    padding-bottom: 2px;
+}
+
+.pinboard-cal-title {
+    font-weight: bold;
+    font-size: 0.92em;
+    color: #e7dfd5;
+}
+
+.pinboard-cal-nav-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background-color: #332d28;
+    color: #e7dfd5;
+    font-weight: bold;
+}
+
+.pinboard-cal-row {
+    spacing: 4px;
+}
+
+.pinboard-cal-weekday {
+    width: 28px;
+    height: 20px;
+    font-size: 0.75em;
+    font-weight: bold;
+    color: #8f8478;
+}
+
+.pinboard-cal-empty {
+    width: 28px;
+    height: 26px;
+}
+
+.pinboard-cal-day {
+    width: 28px;
+    height: 26px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    color: #d8cfc3;
+    background-color: transparent;
+}
+
+.pinboard-cal-day:hover {
+    background-color: #38312b;
+}
+
+.pinboard-cal-today {
+    border: 1px solid #d97742;
+    color: #f29a5e;
+    font-weight: bold;
+}
+
+.pinboard-cal-selected {
+    background-color: #c97248;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+.pinboard-cal-actions {
+    spacing: 6px;
+    padding-top: 4px;
+}
+
+.pinboard-cal-action-btn {
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 0.82em;
+    font-weight: bold;
+    background-color: #332d28;
+    color: #e7dfd5;
+}
+
+.pinboard-cal-clear-btn {
+    color: #e57373;
+}
+
 .pinboard StEntry {
     color: #222222;
     background-color: #ffffff;

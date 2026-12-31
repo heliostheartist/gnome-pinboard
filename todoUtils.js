@@ -35,6 +35,37 @@ export function formatDue(due) {
     return `${dd}/${mm}`;
 }
 
+// Tạo lưới lịch tháng (bắt đầu từ Thứ 2 đến Chủ nhật), mỗi tuần 7 ô
+export function buildCalendarMonth(year, month) {
+    const first = new Date(0);
+    first.setFullYear(year, month - 1, 1);
+    const last = new Date(0);
+    last.setFullYear(year, month, 0);
+
+    const daysInMonth = last.getDate();
+    // getDay(): 0=CN, 1=T2..6=T7 -> đổi sang 0=T2..6=CN
+    const startOffset = (first.getDay() + 6) % 7;
+
+    const cells = [];
+    for (let i = 0; i < startOffset; i++)
+        cells.push(null);
+
+    const yStr = String(year).padStart(4, '0');
+    const mStr = String(month).padStart(2, '0');
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = String(day).padStart(2, '0');
+        cells.push({day, dateStr: `${yStr}-${mStr}-${dStr}`});
+    }
+
+    while (cells.length % 7 !== 0)
+        cells.push(null);
+
+    const weeks = [];
+    for (let i = 0; i < cells.length; i += 7)
+        weeks.push(cells.slice(i, i + 7));
+    return weeks;
+}
+
 // Tách @YYYY-MM-DD hợp lệ và một #tag (không phân biệt hoa thường) khỏi câu nhập
 export function parseTodoInput(raw) {
     const tokens = raw.trim().split(/\s+/);
