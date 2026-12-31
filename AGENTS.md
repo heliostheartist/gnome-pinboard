@@ -13,46 +13,50 @@ Bảng ghim cá nhân nằm trên desktop: mở máy là thấy, không cần m�
 
 ## Đã biết
 - Widget nằm trong `Main.layoutManager._backgroundGroup` (API nội bộ).
-- Gõ chữ cần `Main.pushModal` / `popModal`. Enter và Esc phải luôn trả bàn phím.
+- Gõ chữ và popup cần `Main.pushModal` / `popModal`. Enter và Esc phải luôn trả bàn phím.
 - Extension DING (icon desktop) chặn chuột, hiện đang tắt.
 - Code mới chỉ được nạp sau khi đăng nhập lại, hoặc trong nested shell:
   `dbus-run-session -- gnome-shell --nested --wayland`
 
 ## Dữ liệu
-File `~/.local/share/pinboard/todos.json`, hiện là mảng `{text, done}`.
-Trường mới phải là tùy chọn để file cũ vẫn đọc được. File hỏng thì giữ bản `.bak`.
+File `~/.local/share/pinboard/todos.json` lưu mảng các **Task chính**:
+- Cấu trúc mỗi task chính: `{text, done, due?, subtasks?: [{text, done, due?}], pinned?: {x, y}}`.
+- Trường mới đều là tùy chọn để file `todos.json` cũ (`[{text, done, due?, tag?}]`) vẫn đọc được bình thường (bỏ chia nhóm `#tag`).
+- Không có `pinned` nghĩa là task nằm trong hộp Todo; có `pinned: {x, y}` nghĩa là task đang được tách thành thẻ kéo thả riêng trên mặt bảng.
+- File hỏng thì giữ bản `.bak`.
 
 ## Việc cần làm, theo thứ tự
 
 ### 0. Khung (đã xong)
 Ô nằm dưới mọi cửa sổ, nút bấm được, gõ và Enter được. Các mục sau không được làm hỏng điều này.
 
-### 1. Todo cơ bản (đã có code, cần kiểm tra)
-- Enter thêm việc (bỏ qua chuỗi rỗng), ☐/☑ đánh dấu, ✕ xóa. Mỗi thay đổi lưu ngay.
+### 1. Todo cơ bản (đã xong code)
+- Enter thêm việc (bỏ qua chuỗi rỗng), đánh dấu xong, ✕ xóa. Mỗi thay đổi lưu ngay.
 Xong khi: khởi động lại máy vẫn còn; tiếng Việt lưu đúng; file JSON hỏng không làm extension crash.
 
-### 2a. Kéo thả vị trí
+### 2a. Kéo thả vị trí (đã xong code)
 - Kéo bằng tiêu đề. Lưu `{x, y}` vào `settings.json` cùng thư mục dữ liệu khi thả chuột.
 - Mặc định `(80, 80)`. Kẹp trong vùng làm việc của màn hình chính (không đè thanh trên và dock).
 Xong khi: đăng nhập lại vẫn đúng chỗ, đổi màn hình bảng không biến mất.
 
-### 2b. Deadline
-- Trường tùy chọn `due: "YYYY-MM-DD"`. Nhập: `Nộp bài OS @2027-01-15`; `@...` được bỏ khỏi `text`.
+### 2b. Deadline & Lịch mini chọn ngày
+- Trường tùy chọn `due: "YYYY-MM-DD"`.
+- Bấm nút chọn ngày (`CHỌN NGÀY` hoặc nhãn `DD/MM`) mở **lịch tháng mini** bung ngay trên bảng (chuyển tháng trước/sau, bấm chọn ngày trực tiếp, có nút `Hôm nay` và `Xóa hạn`, bấm ra ngoài hoặc `Esc` để đóng).
 - Hiện `15/01` cạnh việc; hôm nay màu cam, quá hạn màu đỏ. Việc xong không tô màu.
-- Ngày không hợp lệ (vd. `@2027-02-30`) thì giữ nguyên trong `text`.
 - Sang ngày mới phải tự vẽ lại (timeout mỗi vài phút, gỡ trong `disable()`).
 
-### 2c. Chia theo môn
-- Trường tùy chọn `tag`. Nhập: `Làm bài 3 #giaitich` (một tag mỗi việc, không phân biệt hoa thường).
-- Nhóm theo tag, xếp A-Z, không tag vào "Khác" ở cuối. Trong nhóm: chưa xong trước, hạn gần trước.
-- Sau khi sắp xếp, tick và xóa vẫn phải đúng việc.
+### 2c. Task chính, Sub-task & Tách thẻ rời (thay cho chia môn `#tag`)
+- Giao diện hộp Todo và thẻ Task theo tông tối ấm (nền nâu/đen ấm, bo viền mảnh), bỏ chia nhóm `#tag`.
+- Mỗi **Task chính** có tiêu đề (sửa được), thanh tiến độ nhỏ theo tỉ lệ hoàn thành, danh sách **sub-task** (checkbox + tên + nút chọn hạn chót + xóa) và ô `+ thêm việc nhỏ`. Cuối hộp Todo có ô viền nét đứt `+ Thêm task chính`.
+- Nút `📌` trên mỗi Task chính để tách thành thẻ kéo thả độc lập trên desktop (`pinned: {x, y}`), bấm lại `📌` để gắn về hộp Todo.
+- Thẻ Task rời và Task nằm trong hộp Todo dùng chung một hàm/module vẽ thẻ.
 
-### 2d. Dễ dùng
-- Danh sách cao quá 400px thì cuộn (`St.ScrollView`).
-- Sau khi xóa hiện nút "Hoàn tác" trong 5 giây, chỉ cho việc vừa xóa.
+### 2d. Dễ dùng (đã xong code, giữ cho bố cục mới)
+- Danh sách trong hộp Todo cao quá 400px thì cuộn (`St.ScrollView`).
+- Sau khi xóa (task chính, sub-task hoặc tờ note) hiện nút "Hoàn tác" trong 5 giây, chỉ cho mục vừa xóa.
 
-### 3. Bảng ghim
-Mặt bảng là vùng làm việc của màn hình chính, không có nền. Hộp todo là một món trên đó.
+### 3. Bảng ghim (đã xong code)
+Mặt bảng là vùng làm việc của màn hình chính, không có nền. Hộp todo và các thẻ Task tách rời là những món trên đó.
 
 3a. Tờ note
 - Nút "+ Note" trên hộp todo. Note rộng 220px, gõ được nhiều dòng, 3 màu (vàng, hồng, xanh) đổi bằng một nút.
@@ -65,7 +69,7 @@ Mặt bảng là vùng làm việc của màn hình chính, không có nền. H�
 
 3c. Lưu và thứ tự
 - `board.json`: mảng `{id, type: "note"|"image", x, y, color, text, file, size}`.
-- Món vừa chạm vào nằm trên cùng.
+- Món vừa chạm vào nằm trên cùng (áp dụng cho cả hộp Todo, thẻ Task tách rời, tờ note và ảnh).
 Xong khi: khởi động lại đúng vị trí, nội dung, thứ tự; thiếu file ảnh không làm crash; mọi món vẫn nằm dưới cửa sổ.
 
 ## Cách làm việc
