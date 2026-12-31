@@ -43,7 +43,6 @@ export function buildCalendarMonth(year, month) {
     last.setFullYear(year, month, 0);
 
     const daysInMonth = last.getDate();
-    // getDay(): 0=CN, 1=T2..6=T7 -> đổi sang 0=T2..6=CN
     const startOffset = (first.getDay() + 6) % 7;
 
     const cells = [];
@@ -66,12 +65,11 @@ export function buildCalendarMonth(year, month) {
     return weeks;
 }
 
-// Tách @YYYY-MM-DD hợp lệ và một #tag (không phân biệt hoa thường) khỏi câu nhập
-export function parseTodoInput(raw) {
+// Tách câu nhập task/sub-task (vẫn hỗ trợ gõ tắt @YYYY-MM-DD nếu người dùng muốn)
+export function parseTaskText(raw) {
     const tokens = raw.trim().split(/\s+/);
     const kept = [];
     let due;
-    let tag;
 
     for (const token of tokens) {
         if (due === undefined && /^@\d{4}-\d{2}-\d{2}$/.test(token)) {
@@ -81,70 +79,95 @@ export function parseTodoInput(raw) {
                 continue;
             }
         }
-        if (tag === undefined && /^#[^\s#@]+$/.test(token)) {
-            tag = token.slice(1).toLowerCase();
-            continue;
-        }
         kept.push(token);
     }
 
     const text = kept.join(' ').trim();
     if (!text)
         return null;
-
-    const todo = {text, done: false};
+    const item = {text, done: false};
     if (due !== undefined)
-        todo.due = due;
-    if (tag !== undefined)
-        todo.tag = tag;
-    return todo;
+        item.due = due;
+    return item;
 }
 
-// Gom nhóm theo tag (xếp A-Z, không tag vào "Khác" ở cuối) và sắp xếp trong nhóm
-export function groupAndSortTodos(todos) {
-    const taggedGroups = new Map();
-    const untagged = [];
+export function isValidSubtask(sub) {
+    if (sub === null || typeof sub !== 'object' || Array.isArray(sub))
+        return false;
+    if (typeof sub.text !== 'string' || typeof sub.done !== 'boolean')
+        return false;
+    if (sub.due !== undefined && !isValidDate(sub.due))
+        return false;
+    return true;
+}
 
-    todos.forEach((todo, index) => {
-        const entry = {todo, index};
-        const rawTag = typeof todo.tag === 'string' ? todo.tag.trim().toLowerCase() : '';
-        if (rawTag) {
-            if (!taggedGroups.has(rawTag))
-                taggedGroups.set(rawTag, []);
-            taggedGroups.get(rawTag).push(entry);
-        } else {
-            untagged.push(entry);
-        }
-    });
+// Kiểm tra task chính trong todos.json (tương thích hoàn toàn với file cũ)
+export function isValidTodo(item) {
+    if (item === null || typeof item !== 'object' || Array.isArray(item))
+        return false;
+    if (typeof item.text !== 'string' || typeof item.done !== 'boolean')
+        return false;
+    if (item.due !== undefined && !isValidDate(item.due))
+        return false;
+    if (item.subtasks !== undefined &&
+        (!Array.isArray(item.subtasks) || !item.subtasks.every(isValidSubtask)))
+        return false;
+    if (item.pinned !== undefined) {
+        const p = item.pinned;
+        if (p === null || typeof p !== 'object' || Array.isArray(p) ||
+            typeof p.x !== 'number' || !Number.isFinite(p.x) ||
+            typeof p.y !== 'number' || !Number.isFinite(p.y))
+            return false;
+    }
+    return true;
+}
 
-    const soSanhTrongNhom = (a, b) => {
-        // Chưa xong lên trước
-        if (a.todo.done !== b.todo.done)
-            return a.todo.done ? 1 : -1;
-        // Hạn gần lên trước, việc có hạn đứng trước việc không hạn
-        if (a.todo.due && b.todo.due && a.todo.due !== b.todo.due)
-            return a.todo.due < b.todo.due ? -1 : 1;
-        if (a.todo.due && !b.todo.due)
-            return -1;
-        if (!a.todo.due && b.todo.due)
-            return 1;
-        return a.index - b.index;
+// Chuẩn hóa bản ghi từ todos.json (bỏ trường tag cũ, đảm bảo subtasks là mảng trong bộ nhớ)
+export function normalizeTodo(raw) {
+    const task = {
+        text: raw.text,
+        done: raw.done,
+        subtasks: Array.isArray(raw.subtasks)
+            ? raw.subtasks.map(s => {
+                const sub = {text: s.text, done: s.done};
+                if (s.due !== undefined)
+                    sub.due = s.due;
+                return sub;
+            })
+            : [],
     };
+    if (raw.due !== undefined)
+        task.due = raw.due;
+    if (raw.pinned !== undefined)
+        task.pinned = {x: Math.round(raw.pinned.x), y: Math.round(raw.pinned.y)};
+    return task;
+}
 
-    const sortedTags = [...taggedGroups.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
-    const result = sortedTags.map(tag => ({
-        title: `#${tag}`,
-        items: taggedGroups.get(tag).sort(soSanhTrongNhom),
-    }));
-
-    if (untagged.length > 0) {
-        result.push({
-            title: 'Khác',
-            items: untagged.sort(soSanhTrongNhom),
+// Chuẩn bị dữ liệu gọn trước khi ghi xuống todos.json
+export function serializeTodo(task) {
+    const out = {text: task.text, done: Boolean(task.done)};
+    if (task.due !== undefined)
+        out.due = task.due;
+    if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
+        out.subtasks = task.subtasks.map(s => {
+            const sub = {text: s.text, done: Boolean(s.done)};
+            if (s.due !== undefined)
+                sub.due = s.due;
+            return sub;
         });
     }
+    if (task.pinned !== undefined)
+        out.pinned = {x: Math.round(task.pinned.x), y: Math.round(task.pinned.y)};
+    return out;
+}
 
-    return result;
+// Tính tỉ lệ hoàn thành (0..1) cho thanh tiến độ của Task chính
+export function taskProgress(task) {
+    const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
+    if (subs.length === 0)
+        return task.done ? 1 : 0;
+    const doneCount = subs.filter(s => s.done).length;
+    return doneCount / subs.length;
 }
 
 // Đọc file JSON an toàn; nếu hỏng thì giữ lại bản .bak và trả giá trị mặc định
@@ -174,22 +197,9 @@ export function saveJsonSafe(dir, path, data) {
     }
 }
 
-export function isValidTodo(item) {
-    if (item === null || typeof item !== 'object' || Array.isArray(item))
-        return false;
-    if (typeof item.text !== 'string' || typeof item.done !== 'boolean')
-        return false;
-    if (item.due !== undefined && !isValidDate(item.due))
-        return false;
-    if (item.tag !== undefined && (typeof item.tag !== 'string' || !item.tag.trim()))
-        return false;
-    return true;
-}
-
 const VALID_COLORS = new Set(['yellow', 'pink', 'blue']);
 const VALID_SIZES = new Set([160, 280, 420]);
 
-// Kiểm tra một phần tử trong board.json (note hoặc image)
 export function isValidBoardItem(item) {
     if (item === null || typeof item !== 'object' || Array.isArray(item))
         return false;
@@ -219,7 +229,6 @@ export function isValidBoardItem(item) {
     return false;
 }
 
-// Chuẩn hóa bản ghi board.json về đúng lược đồ {id, type, x, y, color, text, file, size}
 export function normalizeBoardItem(raw) {
     if (raw.type === 'note') {
         return {

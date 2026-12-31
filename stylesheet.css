@@ -1,21 +1,252 @@
+/* Hộp Todo chính: tông tối ấm giống ảnh mẫu */
 .pinboard {
-    width: 280px;
-    padding: 16px;
+    width: 332px;
+    padding: 14px;
     spacing: 10px;
-    border-radius: 12px;
-    background-color: #fff3b0;
-    color: #222222;
+    border-radius: 16px;
+    background-color: #1c1917;
+    border: 1px solid #332e2a;
+    color: #e7dfd5;
 }
 
 .pinboard-header {
     spacing: 6px;
+    padding: 0 2px;
 }
 
 .pinboard-title {
     font-weight: bold;
+    font-size: 1.02em;
+    color: #d6cdc2;
     padding: 2px 0;
 }
 
+.pinboard-top-btn {
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 0.82em;
+    font-weight: bold;
+    background-color: #2c2723;
+    border: 1px solid #3d3630;
+    color: #cfc6ba;
+}
+
+.pinboard-top-btn:hover {
+    background-color: #38312c;
+}
+
+.pinboard-scroll {
+    max-height: 400px;
+}
+
+.pinboard-list {
+    spacing: 10px;
+}
+
+/* Thẻ Task chính (dùng chung cho cả trong hộp Todo lẫn thẻ ghim rời) */
+.pinboard-task-card {
+    padding: 12px 13px;
+    spacing: 8px;
+    border-radius: 14px;
+    background-color: #24201d;
+    border: 1px solid #3a342f;
+    color: #e7dfd5;
+}
+
+.pinboard-task-card-pinned {
+    width: 304px;
+}
+
+.pinboard-task-head {
+    spacing: 7px;
+}
+
+.pinboard-task-grip {
+    font-weight: bold;
+    color: #7d7368;
+    padding-right: 2px;
+}
+
+.pinboard-task-title {
+    font-weight: bold;
+    color: #cfc6ba;
+}
+
+.pinboard-title-edit-btn {
+    padding: 0;
+    background-color: transparent;
+}
+
+.pinboard-inline-entry {
+    padding: 3px 6px;
+    border-radius: 6px;
+    background-color: #181513;
+    border: 1px solid #524840;
+    color: #e7dfd5;
+}
+
+/* Ô tick vuông bo góc giống ảnh mẫu */
+.pinboard-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid #5c534b;
+    background-color: transparent;
+    color: #e7dfd5;
+    font-size: 0.78em;
+    font-weight: bold;
+}
+
+.pinboard-check:hover {
+    border-color: #8a7d71;
+}
+
+.pinboard-check-done {
+    background-color: #4a423b;
+    border-color: #6b6056;
+}
+
+/* Thanh tiến độ nhỏ bên phải tiêu đề Task chính */
+.pinboard-progress-track {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: #463f39;
+}
+
+.pinboard-progress-fill {
+    height: 4px;
+    border-radius: 2px;
+    background-color: #c97248;
+}
+
+.pinboard-icon-btn {
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: 0.82em;
+    color: #8f8478;
+    background-color: transparent;
+}
+
+.pinboard-icon-btn:hover {
+    background-color: #332d28;
+    color: #e7dfd5;
+}
+
+.pinboard-pin-active {
+    background-color: #3d3129;
+    color: #f09565;
+}
+
+/* Dòng sub-task */
+.pinboard-subtask-row {
+    spacing: 8px;
+    padding-left: 2px;
+}
+
+.pinboard-subtask-text {
+    color: #beb4a8;
+    font-size: 0.94em;
+}
+
+.pinboard-sub-del {
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 0.78em;
+    color: #6e655d;
+    background-color: transparent;
+}
+
+.pinboard-sub-del:hover {
+    color: #e57373;
+    background-color: #332d28;
+}
+
+/* Nút chọn hạn chót (ASSIGN DAYS / DD/MM) */
+.pinboard-date-btn {
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 0.76em;
+    background-color: transparent;
+}
+
+.pinboard-date-btn:hover {
+    background-color: #332d28;
+}
+
+.pinboard-date-assign {
+    color: #b86b4b;
+    font-weight: bold;
+}
+
+.pinboard-date-set {
+    color: #bfb5a8;
+    font-weight: bold;
+}
+
+.pinboard-due-today {
+    color: #f08c2e;
+    font-weight: bold;
+}
+
+.pinboard-due-overdue {
+    color: #e25858;
+    font-weight: bold;
+}
+
+.pinboard-done {
+    color: #6e655d;
+    text-decoration: line-through;
+}
+
+/* Ô "+ thêm việc nhỏ..." trong từng thẻ Task */
+.pinboard-add-sub-row {
+    spacing: 6px;
+    padding-left: 4px;
+    padding-top: 2px;
+}
+
+.pinboard-add-plus {
+    color: #8a7f73;
+    font-weight: bold;
+}
+
+.pinboard-subtask-entry {
+    padding: 3px 4px;
+    border-radius: 6px;
+    background-color: transparent;
+    border: none;
+    color: #e7dfd5;
+    font-size: 0.9em;
+}
+
+.pinboard-subtask-entry StLabel.hint-text {
+    color: #7d7368;
+}
+
+/* Khung viền nét đứt "+ Thêm task chính..." ở đáy hộp Todo */
+.pinboard-add-project-entry {
+    padding: 9px 12px;
+    border-radius: 13px;
+    background-color: transparent;
+    border: 1px dashed #463f39;
+    color: #e7dfd5;
+}
+
+.pinboard-add-project-entry StLabel.hint-text {
+    color: #8a7f73;
+}
+
+.pinboard-undo {
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-weight: bold;
+    background-color: #383028;
+    border: 1px solid #574a3e;
+    color: #f09565;
+}
+
+/* Tờ Note 3 màu giữ nguyên phong cách giấy dán */
 .pinboard-mini-btn {
     padding: 4px 8px;
     border-radius: 6px;
@@ -66,12 +297,23 @@
     color: #666666;
 }
 
+/* Thẻ ảnh ghim */
 .pinboard-image-card {
     padding: 8px;
     spacing: 6px;
     border-radius: 10px;
-    background-color: #ffffff;
-    color: #222222;
+    background-color: #24201d;
+    border: 1px solid #3a342f;
+    color: #e7dfd5;
+}
+
+.pinboard-image-card .pinboard-item-grip {
+    color: #cfc6ba;
+}
+
+.pinboard-image-card .pinboard-mini-btn {
+    background-color: #332d28;
+    color: #e7dfd5;
 }
 
 .pinboard-image-pic {
@@ -81,8 +323,8 @@
 .pinboard-image-missing {
     padding: 12px;
     border-radius: 6px;
-    background-color: #f5e6e6;
-    color: #a12727;
+    background-color: #3a2424;
+    color: #f08a8a;
 }
 
 /* Lịch tháng mini chọn hạn chót */
@@ -173,60 +415,4 @@
 
 .pinboard-cal-clear-btn {
     color: #e57373;
-}
-
-.pinboard StEntry {
-    color: #222222;
-    background-color: #ffffff;
-}
-
-.pinboard-button {
-    padding: 6px 12px;
-    border-radius: 8px;
-    background-color: #e0c95a;
-}
-
-.pinboard StEntry StLabel.hint-text {
-    color: #777777;
-}
-
-.pinboard-scroll {
-    max-height: 400px;
-}
-
-.pinboard-undo {
-    font-weight: bold;
-    background-color: #d8be42;
-}
-
-.pinboard-list,
-.pinboard-row {
-    spacing: 8px;
-}
-
-.pinboard-group-title {
-    font-weight: bold;
-    font-size: 0.9em;
-    color: #5c4b00;
-    padding-top: 4px;
-}
-
-.pinboard-done {
-    color: #888888;
-    text-decoration: line-through;
-}
-
-.pinboard-due {
-    font-size: 0.9em;
-    color: #555555;
-}
-
-.pinboard-due-today {
-    color: #d95f02;
-    font-weight: bold;
-}
-
-.pinboard-due-overdue {
-    color: #c62828;
-    font-weight: bold;
 }

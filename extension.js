@@ -6,13 +6,15 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BoardManager} from './board.js';
+import {CalendarPopup} from './calendarPopup.js';
+import {buildTaskCard} from './taskCard.js';
 import {
-    formatDue,
-    groupAndSortTodos,
     isValidTodo,
     loadJsonSafe,
-    parseTodoInput,
+    normalizeTodo,
+    parseTaskText,
     saveJsonSafe,
+    serializeTodo,
     todayString,
 } from './todoUtils.js';
 
@@ -22,12 +24,12 @@ export default class PinboardExtension extends Extension {
         this._modalActor = null;
         this._modalFocus = null;
         this._modalOnRelease = null;
+        this._modalOnSubmit = null;
         this._dragGrab = null;
         this._today = todayString();
         this._undoAction = null;
         this._undoTimerId = 0;
 
-        // Thư mục lưu dữ liệu: ~/.local/share/pinboard/
         this._dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'pinboard']);
         this._file = GLib.build_filenamev([this._dir, 'todos.json']);
         this._settingsFile = GLib.build_filenamev([this._dir, 'settings.json']);
@@ -40,7 +42,7 @@ export default class PinboardExtension extends Extension {
             reactive: true,
         });
 
-        // Thanh đầu hộp todo: tiêu đề để kéo thả + nút "+ Note"
+        // Thanh đầu hộp todo: tiêu đề để kéo thả + nút "+ Note" và "+ Ảnh"
         const header = new St.BoxLayout({style_class: 'pinboard-header'});
         const title = new St.Label({
             text: 'Việc cần làm',
@@ -51,11 +53,11 @@ export default class PinboardExtension extends Extension {
         });
         const addNoteBtn = new St.Button({
             label: '+ Note',
-            style_class: 'pinboard-mini-btn',
+            style_class: 'pinboard-top-btn',
         });
         const addImageBtn = new St.Button({
             label: '+ Ảnh',
-            style_class: 'pinboard-mini-btn',
+            style_class: 'pinboard-top-btn',
         });
         header.add_child(title);
         header.add_child(addNoteBtn);
@@ -71,11 +73,17 @@ export default class PinboardExtension extends Extension {
         });
         this._undoBtn = new St.Button({
             label: 'Hoàn tác',
-            style_class: 'pinboard-button pinboard-undo',
+            style_class: 'pinboard-undo',
             visible: false,
         });
         this._undoBtn.connect('clicked', () => this._runUndo());
-        this._entry = new St.Entry({hint_text: 'Thêm việc (#môn @YYYY-MM-DD)', can_focus: true});
+
+        // Khung nét đứt "+ Thêm task chính..." giống ảnh mẫu
+        this._entry = new St.Entry({
+            hint_text: '+ Thêm task chính...',
+            can_focus: true,
+            style_class: 'pinboard-add-project-entry',
+        });
 
         this._box.add_child(header);
         this._box.add_child(this._scrollView);
@@ -83,6 +91,7 @@ export default class PinboardExtension extends Extension {
         this._box.add_child(this._entry);
 
         Main.layoutManager._backgroundGroup.add_child(this._box);
+        this._calendar = new CalendarPopup(this);
         this._board = new BoardManager(this);
         addNoteBtn.connect('clicked', () => this._board.createNote());
         addImageBtn.connect('clicked', () => this._board.pickAndCreateImage());
@@ -93,39 +102,38 @@ export default class PinboardExtension extends Extension {
         this.setupActorDrag(title, this._box, (nx, ny) => {
             const monitor = Main.layoutManager.primaryMonitor;
             if (monitor) {
-                this._pos = {
-                    x: Math.round(nx - monitor.x),
-                    y: Math.round(ny - monitor.y),
-                };
+                this._pos.x = Math.round(nx - monitor.x);
+                this._pos.y = Math.round(ny - monitor.y);
                 this._saveSettings();
             }
         });
 
-        // Bấm vào ô nhập todo: giành bàn phím
-        const focusTodoEntry = () => this.grabModal(this._box, this._entry, null);
+        const focusMainEntry = () => this.grabModal(
+            this._box, this._entry, null, () => this._submitMainTask());
         this._entry.connect('button-press-event', () => {
-            focusTodoEntry();
+            focusMainEntry();
             return Clutter.EVENT_PROPAGATE;
         });
         this._entry.clutter_text.connect('button-press-event', () => {
-            focusTodoEntry();
+            focusMainEntry();
             return Clutter.EVENT_PROPAGATE;
         });
+        this._entry.clutter_text.connect('activate', () => this._submitMainTask());
 
-        // Enter: thêm việc mới và trả bàn phím
-        this._entry.clutter_text.connect('activate', () => this._submit());
         this._box.connect('key-press-event', (_actor, event) => {
             const sym = event.get_key_symbol();
             if (sym === Clutter.KEY_Return ||
                 sym === Clutter.KEY_KP_Enter ||
                 sym === Clutter.KEY_ISO_Enter) {
-                this._submit();
+                if (this._modalOnSubmit)
+                    this._modalOnSubmit();
+                else
+                    this.releaseKeyboard();
                 return Clutter.EVENT_STOP;
             }
             return Clutter.EVENT_PROPAGATE;
         });
 
-        // Chạm vào hộp todo thì đưa hộp todo lên trên cùng trong bảng ghim
         this._box.connect('captured-event', (_actor, event) => {
             const t = event.type();
             if (t === Clutter.EventType.BUTTON_PRESS ||
@@ -164,18 +172,23 @@ export default class PinboardExtension extends Extension {
         return this._modalActor;
     }
 
-    _submit() {
+    openCalendar(anchorActor, currentDue, onSelect) {
+        this._calendar?.open(anchorActor, currentDue, onSelect);
+    }
+
+    _submitMainTask() {
         const raw = this._entry.get_text();
         this._entry.set_text('');
-        const todo = parseTodoInput(raw);
-        if (todo) {
-            this._todos.push(todo);
-            this._changed();
+        const parsed = parseTaskText(raw);
+        if (parsed) {
+            this._todos.push({...parsed, subtasks: []});
+            this.releaseKeyboard();
+            this.saveAndRenderTodos();
+            return;
         }
         this.releaseKeyboard();
     }
 
-    // Dùng chung cho kéo thả hộp todo và các món trên bảng ghim
     setupActorDrag(handle, targetActor, onDrop) {
         let startX = 0;
         let startY = 0;
@@ -229,11 +242,12 @@ export default class PinboardExtension extends Extension {
     }
 
     _load() {
-        return loadJsonSafe(
+        const raw = loadJsonSafe(
             this._file,
             [],
             data => Array.isArray(data) && data.every(isValidTodo)
         );
+        return raw.map(normalizeTodo);
     }
 
     _loadSettings() {
@@ -251,38 +265,16 @@ export default class PinboardExtension extends Extension {
         return res;
     }
 
-    _bringTodoToFront() {
-        this._box?.get_parent()?.set_child_above_sibling(this._box, null);
-        if (!this._board)
-            return;
-        if (this._pos.z !== this._board.count) {
-            this._pos.z = this._board.count;
-            this._saveSettings();
-        }
-    }
-
-    onBoardItemRaised(oldIndex, totalCount) {
-        const curZ = this._pos.z ?? 0;
-        if (oldIndex < curZ) {
-            this._pos.z = Math.max(0, Math.min(curZ - 1, totalCount));
-            this._saveSettings();
-        }
-    }
-
-    onBoardItemRemoved(removedIndex) {
-        const curZ = this._pos.z ?? 0;
-        if (removedIndex < curZ) {
-            this._pos.z = Math.max(0, curZ - 1);
-            this._saveSettings();
-        }
-    }
-
     _saveSettings() {
         saveJsonSafe(this._dir, this._settingsFile, this._pos);
     }
 
-    _changed() {
-        saveJsonSafe(this._dir, this._file, this._todos);
+    saveTodosOnly() {
+        saveJsonSafe(this._dir, this._file, this._todos.map(serializeTodo));
+    }
+
+    saveAndRenderTodos() {
+        this.saveTodosOnly();
         this._render();
     }
 
@@ -308,59 +300,22 @@ export default class PinboardExtension extends Extension {
 
     _render() {
         this._today = todayString();
+        if (this._grab && this._modalActor === this._box && this._modalFocus !== this._entry)
+            this.releaseKeyboard();
+
         this._list.destroy_all_children();
 
-        const groups = groupAndSortTodos(this._todos);
-        for (const group of groups) {
-            this._list.add_child(new St.Label({
-                text: group.title,
-                style_class: 'pinboard-group-title',
-            }));
-
-            for (const {todo} of group.items) {
-                const row = new St.BoxLayout({style_class: 'pinboard-row'});
-                const tick = new St.Button({label: todo.done ? '☑' : '☐', style_class: 'pinboard-button'});
-                const label = new St.Label({
-                    text: todo.text,
-                    x_expand: true,
-                    y_align: Clutter.ActorAlign.CENTER,
-                    style_class: todo.done ? 'pinboard-done' : '',
-                });
-                label.clutter_text.line_wrap = true;
-
-                row.add_child(tick);
-                row.add_child(label);
-
-                if (todo.due) {
-                    let dueClass = 'pinboard-due';
-                    if (todo.done)
-                        dueClass += ' pinboard-done';
-                    else if (todo.due < this._today)
-                        dueClass += ' pinboard-due-overdue';
-                    else if (todo.due === this._today)
-                        dueClass += ' pinboard-due-today';
-
-                    row.add_child(new St.Label({
-                        text: formatDue(todo.due),
-                        y_align: Clutter.ActorAlign.CENTER,
-                        style_class: dueClass,
-                    }));
-                }
-
-                const remove = new St.Button({label: '✕', style_class: 'pinboard-button'});
-                row.add_child(remove);
-
-                tick.connect('clicked', () => {
-                    todo.done = !todo.done;
-                    this._changed();
-                });
-                remove.connect('clicked', () => this._deleteTodo(todo));
-
-                this._list.add_child(row);
-            }
+        const inlineTasks = this._todos.filter(t => !t.pinned);
+        for (const task of inlineTasks) {
+            const card = buildTaskCard(this, task, {
+                today: this._today,
+                modalRoot: this._box,
+                isPinned: false,
+            });
+            this._list.add_child(card);
         }
 
-        this._scrollView.visible = this._todos.length > 0;
+        this._scrollView.visible = inlineTasks.length > 0;
 
         if (this._box.get_parent())
             this._placeTodoBox();
@@ -369,19 +324,40 @@ export default class PinboardExtension extends Extension {
             this._entry.grab_key_focus();
     }
 
-    _deleteTodo(todo) {
-        const idx = this._todos.indexOf(todo);
+    deleteMainTask(task) {
+        const idx = this._todos.indexOf(task);
         if (idx === -1)
             return;
         this._todos.splice(idx, 1);
+        const snapshot = normalizeTodo(task);
         this.registerUndo(() => {
-            this._todos.splice(Math.min(idx, this._todos.length), 0, todo);
-            this._changed();
+            this._todos.splice(Math.min(idx, this._todos.length), 0, snapshot);
+            this.saveAndRenderTodos();
         });
-        this._changed();
+        this.saveAndRenderTodos();
     }
 
-    // Hiện nút Hoàn tác trong 5 giây cho đúng món vừa xóa gần nhất (todo hoặc note)
+    deleteSubtask(task, sub) {
+        if (!Array.isArray(task.subtasks))
+            return;
+        const idx = task.subtasks.indexOf(sub);
+        if (idx === -1)
+            return;
+        task.subtasks.splice(idx, 1);
+        if (task.subtasks.length > 0)
+            task.done = task.subtasks.every(s => s.done);
+
+        const subSnapshot = {...sub};
+        this.registerUndo(() => {
+            if (!Array.isArray(task.subtasks))
+                task.subtasks = [];
+            task.subtasks.splice(Math.min(idx, task.subtasks.length), 0, subSnapshot);
+            task.done = task.subtasks.every(s => s.done);
+            this.saveAndRenderTodos();
+        });
+        this.saveAndRenderTodos();
+    }
+
     registerUndo(restoreFn) {
         if (this._undoTimerId) {
             GLib.source_remove(this._undoTimerId);
@@ -422,6 +398,32 @@ export default class PinboardExtension extends Extension {
             this._undoBtn.hide();
     }
 
+    _bringTodoToFront() {
+        this._box?.get_parent()?.set_child_above_sibling(this._box, null);
+        if (!this._board)
+            return;
+        if (this._pos.z !== this._board.count) {
+            this._pos.z = this._board.count;
+            this._saveSettings();
+        }
+    }
+
+    onBoardItemRaised(oldIndex, totalCount) {
+        const curZ = this._pos.z ?? 0;
+        if (oldIndex < curZ) {
+            this._pos.z = Math.max(0, Math.min(curZ - 1, totalCount));
+            this._saveSettings();
+        }
+    }
+
+    onBoardItemRemoved(removedIndex) {
+        const curZ = this._pos.z ?? 0;
+        if (removedIndex < curZ) {
+            this._pos.z = Math.max(0, curZ - 1);
+            this._saveSettings();
+        }
+    }
+
     _placeTodoBox() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor || !this._box?.get_parent())
@@ -440,15 +442,16 @@ export default class PinboardExtension extends Extension {
             this._box?.get_parent()?.set_child_above_sibling(this._box, null);
     }
 
-    grabModal(actor, focusTarget, onRelease) {
+    grabModal(actor, focusTarget, onRelease, onSubmit = null) {
         if (this._grab && this._modalActor !== actor)
             this.releaseKeyboard();
         if (!this._grab) {
             this._grab = Main.pushModal(actor);
             this._modalActor = actor;
-            this._modalOnRelease = onRelease;
         }
         this._modalFocus = focusTarget;
+        this._modalOnRelease = onRelease;
+        this._modalOnSubmit = onSubmit;
         focusTarget.grab_key_focus();
     }
 
@@ -461,8 +464,9 @@ export default class PinboardExtension extends Extension {
         this._modalActor = null;
         this._modalFocus = null;
         this._modalOnRelease = null;
-        onRelease?.();
+        this._modalOnSubmit = null;
         Main.popModal(grab);
+        onRelease?.();
     }
 
     disable() {
@@ -471,6 +475,8 @@ export default class PinboardExtension extends Extension {
             GLib.source_remove(this._dayTimerId);
             this._dayTimerId = 0;
         }
+        this._calendar?.destroy();
+        this._calendar = null;
         this.releaseDrag();
         this.releaseKeyboard();
         if (this._monitorsId) {
