@@ -11,14 +11,16 @@ Bảng ghim todo nằm thẳng trên desktop. Làm cho vui, trước hết để
 | File | Vai trò |
 |---|---|
 | `metadata.json` | Tên, UUID, phiên bản GNOME hỗ trợ |
-| `extension.js` | `enable()`, `disable()`, hộp todo, quản lý grab bàn phím/kéo thả |
+| `extension.js` | `enable()`, `disable()`, hộp todo chính, quản lý thẻ Task rời và grab |
+| `taskCard.js` | Code vẽ chung cho thẻ Task chính + Sub-task (trong hộp lẫn tách rời `📌`) |
+| `calendarPopup.js` | Popup lịch tháng mini chọn hạn chót trực tiếp trên bảng |
 | `board.js` | Tờ note, ghim ảnh qua `zenity`, lưu `board.json` và thứ tự chồng lớp |
-| `todoUtils.js` | Đọc/ghi JSON an toàn (`.bak`), xử lý hạn chót `@YYYY-MM-DD`, nhóm `#tag` |
-| `stylesheet.css` | Giao diện hộp todo, tờ note 3 màu và thẻ ảnh |
+| `todoUtils.js` | Đọc/ghi JSON an toàn (`.bak`), kiểm tra ngày/lịch, chuẩn hóa task & sub-task |
+| `stylesheet.css` | Giao diện hộp todo/task tông tối ấm, lịch mini, tờ note 3 màu và thẻ ảnh |
 | `TEST.md` | Danh sách bước kiểm tra bằng tay cho từng mục |
 
 Dữ liệu trong `~/.local/share/pinboard/`:
-- `todos.json`: danh sách việc `[{text, done, due?, tag?}]`
+- `todos.json`: mảng Task chính `[{text, done, due?, subtasks?: [{text, done, due?}], pinned?: {x, y}}]` (tương thích ngược với file `[{text, done, due?, tag?}]` cũ)
 - `settings.json`: vị trí hộp todo `{x, y, z?}`
 - `board.json`: các món trên bảng `[{id, type: "note"|"image", x, y, color, text, file, size}]`
 - `images/`: bản sao các ảnh đã ghim (`png`, `jpg`, `webp`)
@@ -39,7 +41,7 @@ Link thư mục code vào chỗ GNOME đọc extension, rồi đăng xuất và 
 ## Lộ trình
 - [x] Chặng 0: ô trên desktop, nhận chuột và bàn phím
 - [ ] Chặng 1: thêm, tick, xóa, lưu JSON (đã hoàn thiện code, chờ kiểm tra tay theo `TEST.md`)
-- [ ] Chặng 2: kéo thả vị trí, deadline, chia theo môn, thanh cuộn & hoàn tác (đã viết code, chờ kiểm tra tay theo `TEST.md`)
+- [ ] Chặng 2: kéo thả vị trí, lịch mini chọn hạn chót, Task chính/Sub-task & tách thẻ `📌`, thanh cuộn & hoàn tác (đã viết code, chờ kiểm tra tay theo `TEST.md`)
 - [ ] Chặng 3: bảng ghim tờ note và ảnh, lưu `board.json` & thứ tự lớp (đã viết code, chờ kiểm tra tay theo `TEST.md`)
 
 ## Vấn đề đã biết

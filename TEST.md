@@ -11,86 +11,46 @@ dbus-run-session -- gnome-shell --nested --wayland
 
 ---
 
-## 1. Todo cơ bản
-- [ ] **Thêm việc & bỏ qua chuỗi rỗng**: Bấm vào ô nhập (cả vùng chữ lẫn mép đệm trắng), nhấn `Enter` khi rỗng hoặc chỉ có dấu cách -> không thêm dòng rỗng, bàn phím/chuột được trả lại bình thường.
-- [ ] **Gõ tiếng Việt có dấu**: Bật bộ gõ tiếng Việt (IBus), bấm ô nhập và gõ `Đi chợ mua rau củ quả` rồi nhấn `Enter` -> việc xuất hiện đúng dấu, kiểm tra `cat ~/.local/share/pinboard/todos.json` thấy chuỗi UTF-8 đúng.
-- [ ] **Trả bàn phím bằng Enter và Esc**:
-  - Bấm ô nhập, gõ dở rồi nhấn `Esc` -> thoát chế độ gõ, bấm được cửa sổ khác hoặc phím tắt hệ thống (như `Super`).
-  - Bấm ô nhập, bấm `☐` hoặc `✕` của một việc khác rồi nhấn `Enter` -> vẫn trả được bàn phím/chuột.
-- [ ] **Đánh dấu & xóa**: Bấm `☐` chuyển thành `☑` (chữ gạch ngang, lưu ngay vào `todos.json`), bấm lại về `☐`; bấm `✕` xóa việc khỏi danh sách và khỏi `todos.json`.
-- [ ] **Giữ dữ liệu sau khi khởi động lại**: Đóng nested shell (hoặc đăng nhập lại / khởi động lại máy) -> danh sách việc và trạng thái đã xong vẫn còn nguyên.
-- [ ] **Chịu lỗi file JSON hỏng**:
-  - Ghi nội dung hỏng vào file: `echo '{hong' > ~/.local/share/pinboard/todos.json` (hoặc `echo '[null, 123]' > ~/.local/share/pinboard/todos.json`).
-  - Mở lại nested shell (hoặc đăng nhập lại) -> extension không crash, hiện danh sách trống, và file cũ được đổi tên thành `~/.local/share/pinboard/todos.json.bak`.
+## 1. Todo cơ bản & Tương thích dữ liệu cũ
+- [ ] **Thêm Task chính & bỏ qua chuỗi rỗng**: Bấm vào ô viền nét đứt **+ Thêm task chính...** ở cuối hộp Todo, nhấn `Enter` khi rỗng hoặc chỉ có dấu cách -> không thêm thẻ rỗng, trả lại bàn phím/chuột.
+- [ ] **Gõ tiếng Việt & đổi tên Task chính**: Gõ `Đồ án Hệ điều hành` rồi nhấn `Enter` -> thẻ Task chính xuất hiện đúng dấu. Bấm vào tiêu đề `Đồ án Hệ điều hành` để sửa tên trực tiếp rồi nhấn `Enter` (hoặc `Esc`) -> lưu đúng vào `todos.json` và trả bàn phím.
+- [ ] **Đọc được `todos.json` cũ**: Ghi thử định dạng cũ `[{"text": "Việc cũ", "done": false, "due": "2027-01-15", "tag": "os"}]` vào `~/.local/share/pinboard/todos.json` rồi mở lại nested shell -> đọc lên bình thường thành một Task chính kèm hạn `15/01`, không lỗi.
+- [ ] **Chịu lỗi file JSON hỏng**: Ghi `echo '{hong' > ~/.local/share/pinboard/todos.json` rồi mở lại nested shell -> extension không crash, file cũ được đổi thành `todos.json.bak`.
 
 ## 2a. Kéo thả vị trí
-- [ ] **Vị trí mặc định**: Khi chưa có `~/.local/share/pinboard/settings.json`, bảng nằm ở `(80, 80)` trên màn hình chính (và không đè lên thanh trên hay dock).
-- [ ] **Kéo bằng tiêu đề & kẹp vùng làm việc**:
-  - Giữ chuột trái vào dòng tiêu đề **Việc cần làm** và kéo đi -> bảng di chuyển mượt theo chuột (kể cả khi vẩy chuột nhanh).
-  - Kéo sát lên mép trên, mép trái (có dock), mép phải, mép dưới -> bảng bị chặn lại trong vùng làm việc của màn hình chính, không chui xuống dưới thanh trên hay dock.
-- [ ] **Lưu vị trí khi thả chuột**: Thả chuột sau khi kéo -> file `~/.local/share/pinboard/settings.json` được tạo/cập nhật dạng `{"x": ..., "y": ...}`.
-- [ ] **Khôi phục và đổi màn hình**:
-  - Đóng nested shell rồi mở lại (hoặc đăng xuất/đăng nhập lại) -> bảng xuất hiện đúng vị trí đã kéo.
-  - Đổi độ phân giải hoặc cắm/rút màn hình phụ -> bảng vẫn nằm gọn trong vùng làm việc màn hình chính, không biến mất ra ngoài màn hình.
+- [ ] **Kéo hộp Todo bằng tiêu đề**: Giữ chuột trái vào chữ **Việc cần làm** và kéo đi -> hộp di chuyển mượt, bị chặn trong vùng làm việc của màn hình chính (không chui dưới thanh trên hay dock), thả chuột lưu `{x, y}` vào `settings.json`.
+- [ ] **Khôi phục & đổi màn hình**: Mở lại nested shell hoặc đổi độ phân giải/màn hình -> hộp vẫn ở đúng vị trí và nằm gọn trong vùng làm việc.
 
-## 2b. Deadline
-- [ ] **Nhập hạn chót hợp lệ**: Gõ `Nộp bài OS @2027-01-15` rồi nhấn `Enter` -> dòng việc hiện chữ `Nộp bài OS` (đã bỏ `@2027-01-15`), bên cạnh hiện `15/01`, file `todos.json` có trường `"due": "2027-01-15"`.
+## 2b. Deadline & Lịch tháng mini
+- [ ] **Mở lịch tháng mini chọn ngày**:
+  - Bấm vào nút **CHỌN NGÀY** trên một sub-task (hoặc trên task chưa có sub-task) -> popup lịch tháng mini bung ra ngay cạnh nút (tự lật lên trên nếu sát mép dưới màn hình).
+  - Bấm `‹` / `›` để chuyển tháng trước/sau; bấm vào một ngày (vd. 15/01/2027) -> lịch đóng lại, nút đổi thành `15/01` và lưu `"due": "2027-01-15"` vào `todos.json`.
+  - Mở lại lịch trên mục đã có hạn -> ngày đang chọn được tô nổi; bấm **Hôm nay** gán ngay ngày hiện tại; bấm **Xóa hạn** gỡ bỏ hạn chót (quay về `CHỌN NGÀY`).
+  - Mở lịch rồi bấm chuột ra ngoài lịch hoặc nhấn `Esc` -> lịch tự đóng và trả bàn phím/chuột.
 - [ ] **Tô màu theo ngày & trạng thái xong**:
-  - Thêm một việc có hạn bằng đúng ngày hôm nay (vd. `@2026-12-31`) -> nhãn ngày tô **màu cam** đậm.
-  - Thêm một việc có hạn ngày hôm qua (vd. `@2026-12-30`) -> nhãn ngày tô **màu đỏ** đậm.
-  - Bấm `☐` đánh dấu hoàn thành (`☑`) cho hai việc trên -> nhãn ngày hết màu cam/đỏ, chuyển sang màu xám gạch ngang.
-- [ ] **Ngày không hợp lệ**: Gõ `Kiểm tra lịch @2027-02-30` rồi nhấn `Enter` -> chuỗi `@2027-02-30` được giữ nguyên trong nội dung việc, không sinh nhãn ngày riêng.
-- [ ] **Tự vẽ lại khi sang ngày mới**: Để bảng qua nửa đêm (hoặc đổi giờ hệ thống tiến thêm 1 ngày và đợi tối đa 3 phút) -> việc có hạn ngày cũ tự chuyển từ bình thường sang cam, hoặc từ cam sang đỏ mà không cần đăng nhập lại.
+  - Chọn ngày hôm nay -> nhãn ngày màu **cam** đậm; chọn ngày hôm qua -> nhãn ngày màu **đỏ** đậm.
+  - Tick hoàn thành (`✓`) mục đó -> nhãn ngày hết màu cam/đỏ, chuyển sang màu xám gạch ngang.
+  - Qua ngày mới (timeout 3 phút) -> màu cam/đỏ tự cập nhật lại.
 
-## 2c. Chia theo môn
-- [ ] **Tách tag không phân biệt hoa thường**:
-  - Thêm lần lượt: `Làm bài 3 #giaitich`, `Đọc chương 2 #GiaiTich`, `Viết báo cáo #os`, và `Mua vở mới` (không tag).
-  - Kiểm tra chữ hiển thị đã bỏ `#...`; `Làm bài 3` và `Đọc chương 2` nằm chung trong một nhóm `#giaitich`.
-- [ ] **Thứ tự nhóm & thứ tự việc trong nhóm**:
-  - Các nhóm có tag xếp theo thứ tự chữ cái A-Z (`#giaitich` đứng trước `#os`), nhóm `Khác` luôn nằm cuối cùng.
-  - Trong cùng một nhóm, thêm nhiều việc có hạn chót khác nhau: việc chưa xong luôn đứng trên việc đã xong (`☑`); giữa các việc cùng trạng thái, việc có hạn gần hơn đứng trên việc có hạn xa hơn và việc không có hạn.
-- [ ] **Tick và xóa đúng việc sau khi sắp xếp**:
-  - Khi danh sách đã tự sắp xếp lại thứ tự khác với lúc nhập, bấm `☐` ở một dòng ở giữa -> đúng việc đó đổi trạng thái và tự dồn xuống dưới phần đã xong của nhóm.
-  - Bấm `✕` ở một việc bất kỳ -> đúng việc đó bị xóa, các việc còn lại giữ nguyên.
+## 2c. Task chính, Sub-task & Tách thẻ rời (`📌`)
+- [ ] **Sub-task & thanh tiến độ**:
+  - Trong một thẻ Task chính, bấm vào ô `+ thêm việc nhỏ...`, gõ lần lượt 2-3 việc nhỏ rồi nhấn `Enter` -> các dòng sub-task hiện bên dưới.
+  - Tick `✓` từng sub-task -> thanh tiến độ ngang ở góc trên thẻ đầy dần theo tỉ lệ; khi tick hết các sub-task thì ô tick của Task chính tự chuyển sang `✓` (và tick trực tiếp ô của Task chính sẽ đánh dấu/bỏ đánh dấu toàn bộ sub-task).
+- [ ] **Tách thẻ rời bằng `📌` và gắn về**:
+  - Bấm nút `📌` trên một Task chính trong hộp Todo -> thẻ Task đó tách ra thành một thẻ độc lập nằm trên mặt desktop, trong `todos.json` có thêm `"pinned": {"x": ..., "y": ...}`.
+  - Trên thẻ Task đã tách rời: kéo bằng biểu tượng `⠿` ở góc trái trên để đặt vị trí mới (kẹp trong vùng làm việc, lưu lại `pinned`), thêm/tick/xóa sub-task, sửa tiêu đề và mở lịch chọn ngày hoạt động giống hệt khi nằm trong hộp.
+  - Bấm lại nút `📌` (đang sáng màu cam) trên thẻ rời -> trường `pinned` bị xóa, thẻ tự thu về lại bên trong hộp Todo.
 
-## 2d. Dễ dùng
-- [ ] **Cuộn danh sách khi cao quá 400px**:
-  - Thêm khoảng 12-15 việc để danh sách dài vượt 400px -> phần danh sách không dài vượt quá 400px mà xuất hiện thanh cuộn, lăn chuột lên/xuống xem được toàn bộ việc, ô nhập vẫn nằm cố định bên dưới.
-- [ ] **Hoàn tác xóa trong 5 giây (chỉ cho việc vừa xóa)**:
-  - Xóa việc A -> nút **Hoàn tác** hiện ra bên dưới danh sách; bấm **Hoàn tác** trong vòng 5 giây -> việc A quay lại đúng nhóm/trạng thái/hạn chót và được lưu lại vào `todos.json`, nút **Hoàn tác** ẩn đi.
-  - Xóa việc A rồi xóa tiếp việc B ngay lập tức, sau đó bấm **Hoàn tác** -> chỉ có việc B (việc vừa xóa gần nhất) được khôi phục, nút **Hoàn tác** ẩn đi.
-  - Xóa một việc rồi đợi quá 5 giây không bấm -> nút **Hoàn tác** tự biến mất.
+## 2d. Dễ dùng (Cuộn & Hoàn tác)
+- [ ] **Cuộn khi danh sách cao quá 400px**: Thêm nhiều Task chính/sub-task trong hộp Todo vượt 400px -> danh sách cuộn mượt trong giới hạn 400px, khung `+ Thêm task chính...` vẫn cố định ở dưới.
+- [ ] **Hoàn tác xóa trong 5 giây**: Xóa một sub-task, một Task chính (kể cả thẻ đang tách rời `📌`), hoặc một tờ Note -> nút **Hoàn tác** hiện trên hộp Todo trong 5 giây; bấm vào khôi phục đúng mục vừa xóa gần nhất.
 
 ## 3a. Tờ note
-- [ ] **Tạo tờ note rộng 220px**: Bấm nút **+ Note** trên thanh đầu hộp todo -> một tờ note mới rộng 220px xuất hiện trên mặt bảng desktop (không có lớp nền che hình nền máy, nằm dưới mọi cửa sổ ứng dụng).
-- [ ] **Gõ nhiều dòng, Enter xuống dòng, Esc lưu & trả bàn phím**:
-  - Bấm vào vùng chữ của tờ note để gõ nhiều dòng tiếng Việt; nhấn `Enter` -> con trỏ xuống dòng mới ngay trong tờ note (không thoát chế độ gõ).
-  - Nhấn `Esc` -> nội dung tờ note được giữ lại và trả bàn phím/chuột về cho desktop.
-- [ ] **Đổi 3 màu bằng một nút**: Bấm nút `●` trên thanh trên cùng của note -> màu nền đổi lần lượt qua 3 màu **vàng -> hồng -> xanh -> vàng**.
-- [ ] **Kéo thả & xóa có hoàn tác**:
-  - Giữ chuột vào thanh trên cùng (`⠿ Note`) để kéo -> tờ note di chuyển mượt và bị kẹp trong vùng làm việc của màn hình chính.
-  - Bấm `✕` trên tờ note -> tờ note biến mất, nút **Hoàn tác** trên hộp todo hiện ra trong 5 giây; bấm **Hoàn tác** -> tờ note xuất hiện trở lại đúng vị trí, màu và nội dung.
+- [ ] **Tạo note 220px, nhiều dòng, 3 màu**: Bấm **+ Note** -> tạo tờ note rộng 220px; bấm vào gõ tiếng Việt nhiều dòng (`Enter` xuống dòng, `Esc` lưu và trả bàn phím); bấm `●` đổi qua 3 màu vàng/hồng/xanh; kéo bằng thanh `⠿ Note`; bấm `✕` xóa (có hoàn tác).
 
 ## 3b. Ảnh
-- [ ] **Mở hộp chọn ảnh bất đồng bộ & trả grab trước khi mở**:
-  - Bấm ô nhập để đang giữ bàn phím, sau đó bấm nút **+ Ảnh** trên hộp todo -> grab được trả ngay, cửa sổ `zenity --file-selection` mở lên bình thường, dùng được chuột/bàn phím trong `zenity` và desktop không bị đơ trong lúc hộp thoại đang mở.
-- [ ] **Chỉ nhận png, jpg, webp & chép vào `images/`**:
-  - Chọn một file `.png`, `.jpg` hoặc `.webp` -> ảnh hiện lên bảng đúng tỉ lệ gốc (không bị méo), đồng thời một bản sao được tạo trong `~/.local/share/pinboard/images/`.
-  - Thử chọn file không phải ảnh hợp lệ (vd. `.txt` hoặc `.txt` đổi đuôi thành `.png`) -> hiện thông báo từ chối, không crash và không chép rác vào `images/`.
-- [ ] **Kéo thả, đổi 3 cỡ & xóa bản chép**:
-  - Kéo thanh `⠿ Ảnh` -> khung ảnh di chuyển và bị kẹp trong vùng làm việc màn hình chính.
-  - Bấm nút cỡ (`280` -> `420` -> `160` -> `280`) -> chiều rộng ảnh đổi qua 3 cỡ **160px, 280px, 420px** và chiều cao tự co giãn giữ nguyên tỉ lệ ảnh.
-  - Bấm `✕` trên khung ảnh -> ảnh biến mất khỏi bảng và file bản sao tương ứng trong `~/.local/share/pinboard/images/` bị xóa luôn.
+- [ ] **Chọn ảnh qua `zenity`, 3 cỡ giữ tỉ lệ**: Bấm **+ Ảnh** -> trả grab và mở `zenity --file-selection` bất đồng bộ; chọn ảnh `png`/`jpg`/`webp` -> chép vào `~/.local/share/pinboard/images/`, hiển thị đúng tỉ lệ; bấm nút cỡ đổi qua `160`/`280`/`420`px; bấm `✕` gỡ thẻ và xóa luôn file trong `images/`.
 
-## 3c. Lưu và thứ tự
-- [ ] **Lưu `board.json` đầy đủ**:
-  - Tạo vài tờ note (gõ chữ, đổi màu, kéo sang chỗ khác) và ghim vài tấm ảnh (đổi cỡ, kéo sang chỗ khác) -> kiểm tra `~/.local/share/pinboard/board.json` có mảng các phần tử `{id, type: "note"|"image", x, y, ...}` được cập nhật ngay sau mỗi thao tác.
-- [ ] **Món vừa chạm vào nằm trên cùng**:
-  - Kéo một tờ note, một tấm ảnh và hộp todo chồng một phần lên nhau.
-  - Bấm lần lượt vào từng món (note, ảnh, hộp todo) -> món vừa bấm lập tức nổi lên trên các món còn lại.
-- [ ] **Giữ vị trí, nội dung, thứ tự sau khi khởi động lại**:
-  - Đóng nested shell rồi mở lại (hoặc đăng nhập lại / khởi động lại máy) -> toàn bộ hộp todo, tờ note (nội dung nhiều dòng, màu), ảnh (kích cỡ) hiện lại đúng vị trí và đúng thứ tự chồng lớp trước khi tắt.
-- [ ] **Thiếu file ảnh không làm crash**:
-  - Xóa tay một file ảnh trong `~/.local/share/pinboard/images/` khi bản ghi của nó vẫn còn trong `board.json`, rồi mở lại nested shell -> extension không crash, thẻ ảnh hiện thông báo `Thiếu ảnh: ...` và vẫn bấm `✕` để dọn đi được.
-- [ ] **Mọi món vẫn nằm dưới cửa sổ**:
-  - Mở một cửa sổ ứng dụng (Terminal, Files, Trình duyệt) kéo qua vùng có hộp todo, tờ note và ảnh -> cửa sổ ứng dụng luôn che lên trên tất cả các món của Pinboard.
+## 3c. Lưu và thứ tự lớp
+- [ ] **Món vừa chạm nằm trên cùng & dưới cửa sổ**: Đặt chồng một phần hộp Todo, thẻ Task tách rời `📌`, tờ Note và thẻ Ảnh -> chạm vào món nào thì món đó nổi lên trên cùng; mở cửa sổ ứng dụng bất kỳ đè qua thì mọi món của Pinboard đều nằm dưới cửa sổ.
+- [ ] **Khởi động lại & thiếu file ảnh**: Mở lại nested shell (hoặc đăng nhập lại) -> hộp Todo, thẻ Task tách rời, tờ Note, thẻ Ảnh khôi phục đúng vị trí và nội dung; xóa thử một file ảnh trong `images/` không làm extension crash.

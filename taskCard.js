@@ -44,6 +44,7 @@ export function buildTaskCard(ext, task, options = {}) {
     const {
         today,
         modalRoot = null,
+        dragTarget = null,
         isPinned = false,
         onTogglePin = null,
         onDragDrop = null,
@@ -57,6 +58,7 @@ export function buildTaskCard(ext, task, options = {}) {
         reactive: true,
     });
     const activeModalRoot = modalRoot ?? card;
+    const activeDragTarget = dragTarget ?? card;
 
     // Hàng tiêu đề Task chính: [⠿ nếu ghim rời] [☐] Tiêu đề ... [Hạn nếu không có sub] [Thanh tiến độ] [📌] [✕]
     const head = new St.BoxLayout({style_class: 'pinboard-task-head'});
@@ -69,7 +71,7 @@ export function buildTaskCard(ext, task, options = {}) {
             style_class: 'pinboard-task-grip',
         });
         head.add_child(dragGrip);
-        ext.setupActorDrag(dragGrip, card, onDragDrop);
+        ext.setupActorDrag(dragGrip, activeDragTarget, onDragDrop);
     }
 
     const mainCheck = new St.Button({
@@ -105,7 +107,7 @@ export function buildTaskCard(ext, task, options = {}) {
         style_class: 'pinboard-title-edit-btn',
     });
 
-    titleBtn.connect('clicked', () => {
+    const startInlineRename = () => {
         const editEntry = new St.Entry({
             text: task.text,
             x_expand: true,
@@ -143,7 +145,12 @@ export function buildTaskCard(ext, task, options = {}) {
             },
             () => finishRename(true)
         );
-    });
+    };
+
+    if (isPinned)
+        ext.setupActorDrag(titleBtn, activeDragTarget, onDragDrop, startInlineRename);
+    else
+        titleBtn.connect('clicked', () => startInlineRename());
     titleSlot.set_child(titleBtn);
     head.add_child(titleSlot);
 

@@ -29,6 +29,7 @@ export default class PinboardExtension extends Extension {
         this._today = todayString();
         this._undoAction = null;
         this._undoTimerId = 0;
+        this._pinnedActors = new Map(); // task -> St.Bin trên _backgroundGroup
 
         this._dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'pinboard']);
         this._file = GLib.build_filenamev([this._dir, 'todos.json']);
@@ -120,32 +121,7 @@ export default class PinboardExtension extends Extension {
         });
         this._entry.clutter_text.connect('activate', () => this._submitMainTask());
 
-        this._box.connect('key-press-event', (_actor, event) => {
-            const sym = event.get_key_symbol();
-            if (sym === Clutter.KEY_Return ||
-                sym === Clutter.KEY_KP_Enter ||
-                sym === Clutter.KEY_ISO_Enter) {
-                if (this._modalOnSubmit)
-                    this._modalOnSubmit();
-                else
-                    this.releaseKeyboard();
-                return Clutter.EVENT_STOP;
-            }
-            return Clutter.EVENT_PROPAGATE;
-        });
-
-        this._box.connect('captured-event', (_actor, event) => {
-            const t = event.type();
-            if (t === Clutter.EventType.BUTTON_PRESS ||
-                t === Clutter.EventType.TOUCH_BEGIN)
-                this._bringTodoToFront();
-            if (t === Clutter.EventType.KEY_PRESS &&
-                event.get_key_symbol() === Clutter.KEY_Escape) {
-                this.releaseKeyboard();
-                return Clutter.EVENT_STOP;
-            }
-            return Clutter.EVENT_PROPAGATE;
-        });
+        this.attachModalKeyHandlers(this._box, () => this._bringTodoToFront());
 
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._placeAll());
         this._workareasId = global.display.connect('workareas-changed', () => this._placeAll());
@@ -189,11 +165,12 @@ export default class PinboardExtension extends Extension {
         this.releaseKeyboard();
     }
 
-    setupActorDrag(handle, targetActor, onDrop) {
+    setupActorDrag(handle, targetActor, onDrop, onClick = null) {
         let startX = 0;
         let startY = 0;
         let actorStartX = 0;
         let actorStartY = 0;
+        let moved = false;
 
         handle.connect('button-press-event', (_actor, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY || this._dragGrab)
@@ -202,6 +179,7 @@ export default class PinboardExtension extends Extension {
             [startX, startY] = event.get_coords();
             actorStartX = targetActor.x;
             actorStartY = targetActor.y;
+            moved = false;
             this._dragGrab = global.stage.grab(handle);
             return Clutter.EVENT_STOP;
         });
@@ -213,6 +191,9 @@ export default class PinboardExtension extends Extension {
             const type = event.type();
             if (type === Clutter.EventType.MOTION) {
                 const [cx, cy] = event.get_coords();
+                if (!moved && Math.hypot(cx - startX, cy - startY) < 4)
+                    return Clutter.EVENT_STOP;
+                moved = true;
                 const [nx, ny] = this.clampToWorkArea(
                     targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
                 targetActor.set_position(nx, ny);
@@ -222,11 +203,16 @@ export default class PinboardExtension extends Extension {
             if (type === Clutter.EventType.BUTTON_RELEASE &&
                 event.get_button() === Clutter.BUTTON_PRIMARY) {
                 const [cx, cy] = event.get_coords();
-                const [nx, ny] = this.clampToWorkArea(
-                    targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
-                targetActor.set_position(nx, ny);
+                const wasMoved = moved;
                 this.releaseDrag();
-                onDrop?.(nx, ny);
+                if (wasMoved) {
+                    const [nx, ny] = this.clampToWorkArea(
+                        targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
+                    targetActor.set_position(nx, ny);
+                    onDrop?.(nx, ny);
+                } else {
+                    onClick?.();
+                }
                 return Clutter.EVENT_STOP;
             }
 
@@ -298,19 +284,143 @@ export default class PinboardExtension extends Extension {
         ];
     }
 
+    // Gắn xử lý nổi lên trên cùng khi chạm + phím Enter/Esc cho hộp Todo và thẻ Task rời
+    attachModalKeyHandlers(actor, onTouchFront) {
+        actor.connect('key-press-event', (_a, event) => {
+            const sym = event.get_key_symbol();
+            if (sym === Clutter.KEY_Return ||
+                sym === Clutter.KEY_KP_Enter ||
+                sym === Clutter.KEY_ISO_Enter) {
+                if (this._modalOnSubmit)
+                    this._modalOnSubmit();
+                else
+                    this.releaseKeyboard();
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+
+        actor.connect('captured-event', (_a, event) => {
+            const t = event.type();
+            if (t === Clutter.EventType.BUTTON_PRESS ||
+                t === Clutter.EventType.TOUCH_BEGIN)
+                onTouchFront?.();
+            if (t === Clutter.EventType.KEY_PRESS &&
+                event.get_key_symbol() === Clutter.KEY_Escape) {
+                this.releaseKeyboard();
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    _togglePinTask(task) {
+        this.releaseDrag();
+        this.releaseKeyboard();
+
+        if (task.pinned) {
+            delete task.pinned;
+            this.saveAndRenderTodos();
+            this._bringTodoToFront();
+            return;
+        }
+
+        const monitor = Main.layoutManager.primaryMonitor;
+        const pinnedCount = this._todos.filter(t => t.pinned).length;
+        const offset = (pinnedCount % 6) * 24;
+        let relX = 430 + offset;
+        let relY = 80 + offset;
+        if (monitor && this._box) {
+            const [, natW] = this._box.get_preferred_width(-1);
+            const boxW = natW || this._box.width || 332;
+            relX = (this._box.x - monitor.x) + boxW + 16 + offset;
+            relY = (this._box.y - monitor.y) + offset;
+        }
+
+        task.pinned = {x: Math.round(relX), y: Math.round(relY)};
+        this.saveAndRenderTodos();
+
+        const wrapper = this._pinnedActors.get(task);
+        if (wrapper) {
+            this._placePinnedActor(task, wrapper, true);
+            wrapper.get_parent()?.set_child_above_sibling(wrapper, null);
+            this.saveTodosOnly();
+        }
+    }
+
+    _placePinnedActor(task, wrapper, updateSavedCoords) {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor || !task.pinned || !wrapper.get_parent())
+            return;
+        const [x, y] = this.clampToWorkArea(
+            wrapper, monitor.x + task.pinned.x, monitor.y + task.pinned.y);
+        wrapper.set_position(x, y);
+        if (updateSavedCoords) {
+            task.pinned.x = Math.round(x - monitor.x);
+            task.pinned.y = Math.round(y - monitor.y);
+        }
+    }
+
     _render() {
         this._today = todayString();
-        if (this._grab && this._modalActor === this._box && this._modalFocus !== this._entry)
+        if (this._grab && this._modalFocus !== this._entry)
             this.releaseKeyboard();
 
         this._list.destroy_all_children();
 
-        const inlineTasks = this._todos.filter(t => !t.pinned);
+        const inlineTasks = [];
+        const activePinned = new Set();
+
+        for (const task of this._todos) {
+            if (!task.pinned) {
+                inlineTasks.push(task);
+                continue;
+            }
+
+            activePinned.add(task);
+            let wrapper = this._pinnedActors.get(task);
+            if (!wrapper) {
+                wrapper = new St.Bin({reactive: true});
+                this.attachModalKeyHandlers(wrapper, () => {
+                    wrapper.get_parent()?.set_child_above_sibling(wrapper, null);
+                });
+                Main.layoutManager._backgroundGroup.add_child(wrapper);
+                this._pinnedActors.set(task, wrapper);
+            }
+
+            const card = buildTaskCard(this, task, {
+                today: this._today,
+                modalRoot: wrapper,
+                dragTarget: wrapper,
+                isPinned: true,
+                onTogglePin: t => this._togglePinTask(t),
+                onDragDrop: (nx, ny) => {
+                    const monitor = Main.layoutManager.primaryMonitor;
+                    if (monitor && task.pinned) {
+                        task.pinned.x = Math.round(nx - monitor.x);
+                        task.pinned.y = Math.round(ny - monitor.y);
+                        this.saveTodosOnly();
+                    }
+                },
+            });
+            wrapper.set_child(card);
+            this._placePinnedActor(task, wrapper, false);
+        }
+
+        // Dọn những thẻ rời vừa được gắn về hộp hoặc vừa bị xóa
+        for (const [task, wrapper] of this._pinnedActors.entries()) {
+            if (!activePinned.has(task)) {
+                wrapper.destroy();
+                this._pinnedActors.delete(task);
+            }
+        }
+
         for (const task of inlineTasks) {
             const card = buildTaskCard(this, task, {
                 today: this._today,
                 modalRoot: this._box,
                 isPinned: false,
+                onTogglePin: t => this._togglePinTask(t),
             });
             this._list.add_child(card);
         }
@@ -440,6 +550,11 @@ export default class PinboardExtension extends Extension {
             this._board.placeAndRestackAll(this._box, todoZ);
         else
             this._box?.get_parent()?.set_child_above_sibling(this._box, null);
+
+        for (const [task, wrapper] of this._pinnedActors.entries()) {
+            this._placePinnedActor(task, wrapper, false);
+            wrapper.get_parent()?.set_child_above_sibling(wrapper, null);
+        }
     }
 
     grabModal(actor, focusTarget, onRelease, onSubmit = null) {
@@ -486,6 +601,12 @@ export default class PinboardExtension extends Extension {
         if (this._workareasId) {
             global.display.disconnect(this._workareasId);
             this._workareasId = null;
+        }
+        if (this._pinnedActors) {
+            for (const wrapper of this._pinnedActors.values())
+                wrapper.destroy();
+            this._pinnedActors.clear();
+            this._pinnedActors = null;
         }
         this._board?.destroy();
         this._board = null;
