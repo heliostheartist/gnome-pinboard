@@ -7,9 +7,63 @@
     color: #222222;
 }
 
+.pinboard-header {
+    spacing: 6px;
+}
+
 .pinboard-title {
     font-weight: bold;
-    padding-bottom: 4px;
+    padding: 2px 0;
+}
+
+.pinboard-mini-btn {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    background-color: rgba(0, 0, 0, 0.12);
+    color: #222222;
+}
+
+.pinboard-note {
+    width: 220px;
+    min-height: 110px;
+    padding: 10px;
+    spacing: 8px;
+    border-radius: 10px;
+    color: #222222;
+}
+
+.pinboard-note-yellow {
+    background-color: #fff3b0;
+}
+
+.pinboard-note-pink {
+    background-color: #ffd6e0;
+}
+
+.pinboard-note-blue {
+    background-color: #cdeffd;
+}
+
+.pinboard-item-bar {
+    spacing: 6px;
+}
+
+.pinboard-item-grip {
+    font-weight: bold;
+    font-size: 0.85em;
+    color: #444444;
+}
+
+.pinboard-note-entry {
+    padding: 6px;
+    border-radius: 6px;
+    color: #222222;
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.pinboard-note-entry StLabel.hint-text {
+    color: #666666;
 }
 
 .pinboard StEntry {

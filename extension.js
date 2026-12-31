@@ -5,6 +5,7 @@ import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {BoardManager} from './board.js';
 import {
     formatDue,
     groupAndSortTodos,
@@ -16,33 +17,45 @@ import {
 } from './todoUtils.js';
 
 export default class PinboardExtension extends Extension {
-    // GNOME gọi enable() khi bật extension
     enable() {
         this._grab = null;
+        this._modalActor = null;
+        this._modalFocus = null;
+        this._modalOnRelease = null;
         this._dragGrab = null;
         this._today = todayString();
-        this._lastDeleted = null;
+        this._undoAction = null;
         this._undoTimerId = 0;
 
         // Thư mục lưu dữ liệu: ~/.local/share/pinboard/
         this._dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'pinboard']);
         this._file = GLib.build_filenamev([this._dir, 'todos.json']);
         this._settingsFile = GLib.build_filenamev([this._dir, 'settings.json']);
-        this._todos = this._load(); // mỗi việc: {text, done, due?}
-        this._pos = this._loadSettings(); // {x, y} tương đối theo màn hình chính
+        this._todos = this._load();
+        this._pos = this._loadSettings();
 
-        // Cái hộp chính, xếp con theo chiều dọc
         this._box = new St.BoxLayout({
             style_class: 'pinboard',
             vertical: true,
             reactive: true,
         });
 
+        // Thanh đầu hộp todo: tiêu đề để kéo thả + nút "+ Note"
+        const header = new St.BoxLayout({style_class: 'pinboard-header'});
         const title = new St.Label({
             text: 'Việc cần làm',
             style_class: 'pinboard-title',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
             reactive: true,
         });
+        const addNoteBtn = new St.Button({
+            label: '+ Note',
+            style_class: 'pinboard-mini-btn',
+        });
+        header.add_child(title);
+        header.add_child(addNoteBtn);
+
         this._list = new St.BoxLayout({vertical: true, style_class: 'pinboard-list'});
         this._scrollView = new St.ScrollView({
             style_class: 'pinboard-scroll',
@@ -56,24 +69,40 @@ export default class PinboardExtension extends Extension {
             style_class: 'pinboard-button pinboard-undo',
             visible: false,
         });
-        this._undoBtn.connect('clicked', () => this._undoDelete());
+        this._undoBtn.connect('clicked', () => this._runUndo());
         this._entry = new St.Entry({hint_text: 'Thêm việc (#môn @YYYY-MM-DD)', can_focus: true});
 
-        this._box.add_child(title);
+        this._box.add_child(header);
         this._box.add_child(this._scrollView);
         this._box.add_child(this._undoBtn);
         this._box.add_child(this._entry);
+
+        Main.layoutManager._backgroundGroup.add_child(this._box);
+        this._board = new BoardManager(this);
+        addNoteBtn.connect('clicked', () => this._board.createNote());
+
         this._render();
+        this._placeAll();
 
-        this._setupDrag(title);
+        this.setupActorDrag(title, this._box, (nx, ny) => {
+            const monitor = Main.layoutManager.primaryMonitor;
+            if (monitor) {
+                this._pos = {
+                    x: Math.round(nx - monitor.x),
+                    y: Math.round(ny - monitor.y),
+                };
+                this._saveSettings();
+            }
+        });
 
-        // Bấm vào ô nhập (kể cả vùng đệm): giành bàn phím
+        // Bấm vào ô nhập todo: giành bàn phím
+        const focusTodoEntry = () => this.grabModal(this._box, this._entry, null);
         this._entry.connect('button-press-event', () => {
-            this._grabKeyboard();
+            focusTodoEntry();
             return Clutter.EVENT_PROPAGATE;
         });
         this._entry.clutter_text.connect('button-press-event', () => {
-            this._grabKeyboard();
+            focusTodoEntry();
             return Clutter.EVENT_PROPAGATE;
         });
 
@@ -94,21 +123,15 @@ export default class PinboardExtension extends Extension {
         this._box.connect('captured-event', (_actor, event) => {
             if (event.type() === Clutter.EventType.KEY_PRESS &&
                 event.get_key_symbol() === Clutter.KEY_Escape) {
-                this._releaseKeyboard();
+                this.releaseKeyboard();
                 return Clutter.EVENT_STOP;
             }
             return Clutter.EVENT_PROPAGATE;
         });
 
-        // Đặt vào lớp hình nền, nên mọi cửa sổ đều nằm trên nó
-        Main.layoutManager._backgroundGroup.add_child(this._box);
-        this._place();
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._placeAll());
+        this._workareasId = global.display.connect('workareas-changed', () => this._placeAll());
 
-        // Đổi màn hình hoặc vùng làm việc (dock/thanh trên) thì đặt lại
-        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._place());
-        this._workareasId = global.display.connect('workareas-changed', () => this._place());
-
-        // Kiểm tra mỗi 3 phút để tự tô màu lại hạn chót khi sang ngày mới
         this._dayTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 180, () => {
             const nowDay = todayString();
             if (nowDay !== this._today) {
@@ -119,6 +142,14 @@ export default class PinboardExtension extends Extension {
         });
     }
 
+    get box() {
+        return this._box;
+    }
+
+    get modalActor() {
+        return this._modalActor;
+    }
+
     _submit() {
         const raw = this._entry.get_text();
         this._entry.set_text('');
@@ -127,23 +158,23 @@ export default class PinboardExtension extends Extension {
             this._todos.push(todo);
             this._changed();
         }
-        this._releaseKeyboard();
+        this.releaseKeyboard();
     }
 
-    // Kéo thả hộp todo bằng thanh tiêu đề
-    _setupDrag(handle) {
+    // Dùng chung cho kéo thả hộp todo và các món trên bảng ghim
+    setupActorDrag(handle, targetActor, onDrop) {
         let startX = 0;
         let startY = 0;
-        let boxStartX = 0;
-        let boxStartY = 0;
+        let actorStartX = 0;
+        let actorStartY = 0;
 
         handle.connect('button-press-event', (_actor, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY || this._dragGrab)
                 return Clutter.EVENT_PROPAGATE;
-            this._releaseKeyboard();
+            this.releaseKeyboard();
             [startX, startY] = event.get_coords();
-            boxStartX = this._box.x;
-            boxStartY = this._box.y;
+            actorStartX = targetActor.x;
+            actorStartY = targetActor.y;
             this._dragGrab = global.stage.grab(handle);
             return Clutter.EVENT_STOP;
         });
@@ -155,28 +186,20 @@ export default class PinboardExtension extends Extension {
             const type = event.type();
             if (type === Clutter.EventType.MOTION) {
                 const [cx, cy] = event.get_coords();
-                const [nx, ny] = this._clampToWorkArea(
-                    this._box, boxStartX + cx - startX, boxStartY + cy - startY);
-                this._box.set_position(nx, ny);
+                const [nx, ny] = this.clampToWorkArea(
+                    targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
+                targetActor.set_position(nx, ny);
                 return Clutter.EVENT_STOP;
             }
 
             if (type === Clutter.EventType.BUTTON_RELEASE &&
                 event.get_button() === Clutter.BUTTON_PRIMARY) {
                 const [cx, cy] = event.get_coords();
-                const [nx, ny] = this._clampToWorkArea(
-                    this._box, boxStartX + cx - startX, boxStartY + cy - startY);
-                this._box.set_position(nx, ny);
+                const [nx, ny] = this.clampToWorkArea(
+                    targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
+                targetActor.set_position(nx, ny);
                 this._releaseDrag();
-
-                const monitor = Main.layoutManager.primaryMonitor;
-                if (monitor) {
-                    this._pos = {
-                        x: Math.round(nx - monitor.x),
-                        y: Math.round(ny - monitor.y),
-                    };
-                    this._saveSettings();
-                }
+                onDrop?.(nx, ny);
                 return Clutter.EVENT_STOP;
             }
 
@@ -219,8 +242,7 @@ export default class PinboardExtension extends Extension {
         this._render();
     }
 
-    // Kẹp tọa độ actor nằm gọn trong vùng làm việc của màn hình chính
-    _clampToWorkArea(actor, stageX, stageY) {
+    clampToWorkArea(actor, stageX, stageY) {
         const idx = Main.layoutManager.primaryIndex;
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor || idx < 0)
@@ -240,7 +262,6 @@ export default class PinboardExtension extends Extension {
         ];
     }
 
-    // Vẽ lại danh sách theo từng nhóm môn đã sắp xếp
     _render() {
         this._today = todayString();
         this._list.destroy_all_children();
@@ -298,9 +319,9 @@ export default class PinboardExtension extends Extension {
         this._scrollView.visible = this._todos.length > 0;
 
         if (this._box.get_parent())
-            this._place();
+            this._placeTodoBox();
 
-        if (this._grab)
+        if (this._grab && this._modalActor === this._box)
             this._entry.grab_key_focus();
     }
 
@@ -309,36 +330,42 @@ export default class PinboardExtension extends Extension {
         if (idx === -1)
             return;
         this._todos.splice(idx, 1);
-        this._showUndo(todo, idx);
+        this.registerUndo(() => {
+            this._todos.splice(Math.min(idx, this._todos.length), 0, todo);
+            this._changed();
+        });
         this._changed();
     }
 
-    _showUndo(todo, index) {
+    // Hiện nút Hoàn tác trong 5 giây cho đúng món vừa xóa gần nhất (todo hoặc note)
+    registerUndo(restoreFn) {
         if (this._undoTimerId) {
             GLib.source_remove(this._undoTimerId);
             this._undoTimerId = 0;
         }
-        this._lastDeleted = {todo, index};
+        this._undoAction = restoreFn;
         this._undoBtn.show();
+        if (this._box?.get_parent())
+            this._placeTodoBox();
+
         this._undoTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 5, () => {
             this._undoTimerId = 0;
-            this._lastDeleted = null;
+            this._undoAction = null;
             if (this._undoBtn) {
                 this._undoBtn.hide();
                 if (this._box?.get_parent())
-                    this._place();
+                    this._placeTodoBox();
             }
             return GLib.SOURCE_REMOVE;
         });
     }
 
-    _undoDelete() {
-        if (!this._lastDeleted)
+    _runUndo() {
+        if (!this._undoAction)
             return;
-        const {todo, index} = this._lastDeleted;
+        const fn = this._undoAction;
         this._clearUndo();
-        this._todos.splice(Math.min(index, this._todos.length), 0, todo);
-        this._changed();
+        fn();
     }
 
     _clearUndo() {
@@ -346,36 +373,51 @@ export default class PinboardExtension extends Extension {
             GLib.source_remove(this._undoTimerId);
             this._undoTimerId = 0;
         }
-        this._lastDeleted = null;
+        this._undoAction = null;
         if (this._undoBtn)
             this._undoBtn.hide();
     }
 
-    _place() {
+    _placeTodoBox() {
         const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor)
+        if (!monitor || !this._box?.get_parent())
             return;
-        const [x, y] = this._clampToWorkArea(
+        const [x, y] = this.clampToWorkArea(
             this._box, monitor.x + this._pos.x, monitor.y + this._pos.y);
         this._box.set_position(x, y);
-        this._box.get_parent().set_child_above_sibling(this._box, null);
     }
 
-    // Khi đang "modal", mọi phím và chuột đi vào hộp của mình
-    _grabKeyboard() {
-        if (!this._grab)
-            this._grab = Main.pushModal(this._box);
-        this._entry.grab_key_focus();
+    _placeAll() {
+        this._placeTodoBox();
+        this._box?.get_parent()?.set_child_above_sibling(this._box, null);
+        this._board?.placeAll();
     }
 
-    _releaseKeyboard() {
+    grabModal(actor, focusTarget, onRelease) {
+        if (this._grab && this._modalActor !== actor)
+            this.releaseKeyboard();
+        if (!this._grab) {
+            this._grab = Main.pushModal(actor);
+            this._modalActor = actor;
+            this._modalOnRelease = onRelease;
+        }
+        this._modalFocus = focusTarget;
+        focusTarget.grab_key_focus();
+    }
+
+    releaseKeyboard() {
         if (!this._grab)
             return;
-        Main.popModal(this._grab);
+        const onRelease = this._modalOnRelease;
+        const grab = this._grab;
         this._grab = null;
+        this._modalActor = null;
+        this._modalFocus = null;
+        this._modalOnRelease = null;
+        onRelease?.();
+        Main.popModal(grab);
     }
 
-    // GNOME gọi disable() khi tắt: phải dọn hết những gì enable() tạo ra
     disable() {
         this._clearUndo();
         if (this._dayTimerId) {
@@ -383,7 +425,7 @@ export default class PinboardExtension extends Extension {
             this._dayTimerId = 0;
         }
         this._releaseDrag();
-        this._releaseKeyboard();
+        this.releaseKeyboard();
         if (this._monitorsId) {
             Main.layoutManager.disconnect(this._monitorsId);
             this._monitorsId = null;
@@ -392,6 +434,8 @@ export default class PinboardExtension extends Extension {
             global.display.disconnect(this._workareasId);
             this._workareasId = null;
         }
+        this._board?.destroy();
+        this._board = null;
         this._box.destroy();
         this._box = null;
         this._entry = null;

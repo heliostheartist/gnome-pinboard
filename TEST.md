@@ -60,3 +60,13 @@ dbus-run-session -- gnome-shell --nested --wayland
   - Xóa việc A -> nút **Hoàn tác** hiện ra bên dưới danh sách; bấm **Hoàn tác** trong vòng 5 giây -> việc A quay lại đúng nhóm/trạng thái/hạn chót và được lưu lại vào `todos.json`, nút **Hoàn tác** ẩn đi.
   - Xóa việc A rồi xóa tiếp việc B ngay lập tức, sau đó bấm **Hoàn tác** -> chỉ có việc B (việc vừa xóa gần nhất) được khôi phục, nút **Hoàn tác** ẩn đi.
   - Xóa một việc rồi đợi quá 5 giây không bấm -> nút **Hoàn tác** tự biến mất.
+
+## 3a. Tờ note
+- [ ] **Tạo tờ note rộng 220px**: Bấm nút **+ Note** trên thanh đầu hộp todo -> một tờ note mới rộng 220px xuất hiện trên mặt bảng desktop (không có lớp nền che hình nền máy, nằm dưới mọi cửa sổ ứng dụng).
+- [ ] **Gõ nhiều dòng, Enter xuống dòng, Esc lưu & trả bàn phím**:
+  - Bấm vào vùng chữ của tờ note để gõ nhiều dòng tiếng Việt; nhấn `Enter` -> con trỏ xuống dòng mới ngay trong tờ note (không thoát chế độ gõ).
+  - Nhấn `Esc` -> nội dung tờ note được giữ lại và trả bàn phím/chuột về cho desktop.
+- [ ] **Đổi 3 màu bằng một nút**: Bấm nút `●` trên thanh trên cùng của note -> màu nền đổi lần lượt qua 3 màu **vàng -> hồng -> xanh -> vàng**.
+- [ ] **Kéo thả & xóa có hoàn tác**:
+  - Giữ chuột vào thanh trên cùng (`⠿ Note`) để kéo -> tờ note di chuyển mượt và bị kẹp trong vùng làm việc của màn hình chính.
+  - Bấm `✕` trên tờ note -> tờ note biến mất, nút **Hoàn tác** trên hộp todo hiện ra trong 5 giây; bấm **Hoàn tác** -> tờ note xuất hiện trở lại đúng vị trí, màu và nội dung.
