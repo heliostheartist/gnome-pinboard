@@ -41,3 +41,14 @@ dbus-run-session -- gnome-shell --nested --wayland
   - Bấm `☐` đánh dấu hoàn thành (`☑`) cho hai việc trên -> nhãn ngày hết màu cam/đỏ, chuyển sang màu xám gạch ngang.
 - [ ] **Ngày không hợp lệ**: Gõ `Kiểm tra lịch @2027-02-30` rồi nhấn `Enter` -> chuỗi `@2027-02-30` được giữ nguyên trong nội dung việc, không sinh nhãn ngày riêng.
 - [ ] **Tự vẽ lại khi sang ngày mới**: Để bảng qua nửa đêm (hoặc đổi giờ hệ thống tiến thêm 1 ngày và đợi tối đa 3 phút) -> việc có hạn ngày cũ tự chuyển từ bình thường sang cam, hoặc từ cam sang đỏ mà không cần đăng nhập lại.
+
+## 2c. Chia theo môn
+- [ ] **Tách tag không phân biệt hoa thường**:
+  - Thêm lần lượt: `Làm bài 3 #giaitich`, `Đọc chương 2 #GiaiTich`, `Viết báo cáo #os`, và `Mua vở mới` (không tag).
+  - Kiểm tra chữ hiển thị đã bỏ `#...`; `Làm bài 3` và `Đọc chương 2` nằm chung trong một nhóm `#giaitich`.
+- [ ] **Thứ tự nhóm & thứ tự việc trong nhóm**:
+  - Các nhóm có tag xếp theo thứ tự chữ cái A-Z (`#giaitich` đứng trước `#os`), nhóm `Khác` luôn nằm cuối cùng.
+  - Trong cùng một nhóm, thêm nhiều việc có hạn chót khác nhau: việc chưa xong luôn đứng trên việc đã xong (`☑`); giữa các việc cùng trạng thái, việc có hạn gần hơn đứng trên việc có hạn xa hơn và việc không có hạn.
+- [ ] **Tick và xóa đúng việc sau khi sắp xếp**:
+  - Khi danh sách đã tự sắp xếp lại thứ tự khác với lúc nhập, bấm `☐` ở một dòng ở giữa -> đúng việc đó đổi trạng thái và tự dồn xuống dưới phần đã xong của nhóm.
+  - Bấm `✕` ở một việc bất kỳ -> đúng việc đó bị xóa, các việc còn lại giữ nguyên.

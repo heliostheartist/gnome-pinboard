@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
     formatDue,
+    groupAndSortTodos,
     isValidTodo,
     loadJsonSafe,
     parseTodoInput,
@@ -41,7 +42,7 @@ export default class PinboardExtension extends Extension {
             reactive: true,
         });
         this._list = new St.BoxLayout({vertical: true, style_class: 'pinboard-list'});
-        this._entry = new St.Entry({hint_text: 'Thêm việc (@YYYY-MM-DD)', can_focus: true});
+        this._entry = new St.Entry({hint_text: 'Thêm việc (#môn @YYYY-MM-DD)', can_focus: true});
 
         this._box.add_child(title);
         this._box.add_child(this._list);
@@ -223,55 +224,66 @@ export default class PinboardExtension extends Extension {
         ];
     }
 
-    // Vẽ lại cả danh sách từ mảng this._todos
+    // Vẽ lại danh sách theo từng nhóm môn đã sắp xếp
     _render() {
         this._today = todayString();
         this._list.destroy_all_children();
 
-        this._todos.forEach((todo, i) => {
-            const row = new St.BoxLayout({style_class: 'pinboard-row'});
-            const tick = new St.Button({label: todo.done ? '☑' : '☐', style_class: 'pinboard-button'});
-            const label = new St.Label({
-                text: todo.text,
-                x_expand: true,
-                y_align: Clutter.ActorAlign.CENTER,
-                style_class: todo.done ? 'pinboard-done' : '',
-            });
-            label.clutter_text.line_wrap = true;
+        const groups = groupAndSortTodos(this._todos);
+        for (const group of groups) {
+            this._list.add_child(new St.Label({
+                text: group.title,
+                style_class: 'pinboard-group-title',
+            }));
 
-            row.add_child(tick);
-            row.add_child(label);
-
-            if (todo.due) {
-                let dueClass = 'pinboard-due';
-                if (todo.done)
-                    dueClass += ' pinboard-done';
-                else if (todo.due < this._today)
-                    dueClass += ' pinboard-due-overdue';
-                else if (todo.due === this._today)
-                    dueClass += ' pinboard-due-today';
-
-                row.add_child(new St.Label({
-                    text: formatDue(todo.due),
+            for (const {todo} of group.items) {
+                const row = new St.BoxLayout({style_class: 'pinboard-row'});
+                const tick = new St.Button({label: todo.done ? '☑' : '☐', style_class: 'pinboard-button'});
+                const label = new St.Label({
+                    text: todo.text,
+                    x_expand: true,
                     y_align: Clutter.ActorAlign.CENTER,
-                    style_class: dueClass,
-                }));
+                    style_class: todo.done ? 'pinboard-done' : '',
+                });
+                label.clutter_text.line_wrap = true;
+
+                row.add_child(tick);
+                row.add_child(label);
+
+                if (todo.due) {
+                    let dueClass = 'pinboard-due';
+                    if (todo.done)
+                        dueClass += ' pinboard-done';
+                    else if (todo.due < this._today)
+                        dueClass += ' pinboard-due-overdue';
+                    else if (todo.due === this._today)
+                        dueClass += ' pinboard-due-today';
+
+                    row.add_child(new St.Label({
+                        text: formatDue(todo.due),
+                        y_align: Clutter.ActorAlign.CENTER,
+                        style_class: dueClass,
+                    }));
+                }
+
+                const remove = new St.Button({label: '✕', style_class: 'pinboard-button'});
+                row.add_child(remove);
+
+                tick.connect('clicked', () => {
+                    todo.done = !todo.done;
+                    this._changed();
+                });
+                remove.connect('clicked', () => {
+                    const idx = this._todos.indexOf(todo);
+                    if (idx !== -1) {
+                        this._todos.splice(idx, 1);
+                        this._changed();
+                    }
+                });
+
+                this._list.add_child(row);
             }
-
-            const remove = new St.Button({label: '✕', style_class: 'pinboard-button'});
-            row.add_child(remove);
-
-            tick.connect('clicked', () => {
-                todo.done = !todo.done;
-                this._changed();
-            });
-            remove.connect('clicked', () => {
-                this._todos.splice(i, 1);
-                this._changed();
-            });
-
-            this._list.add_child(row);
-        });
+        }
 
         if (this._box.get_parent())
             this._place();

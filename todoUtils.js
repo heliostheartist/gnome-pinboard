@@ -35,11 +35,12 @@ export function formatDue(due) {
     return `${dd}/${mm}`;
 }
 
-// Tách @YYYY-MM-DD hợp lệ khỏi câu nhập; ngày sai giữ nguyên trong text
+// Tách @YYYY-MM-DD hợp lệ và một #tag (không phân biệt hoa thường) khỏi câu nhập
 export function parseTodoInput(raw) {
     const tokens = raw.trim().split(/\s+/);
     const kept = [];
     let due;
+    let tag;
 
     for (const token of tokens) {
         if (due === undefined && /^@\d{4}-\d{2}-\d{2}$/.test(token)) {
@@ -49,13 +50,70 @@ export function parseTodoInput(raw) {
                 continue;
             }
         }
+        if (tag === undefined && /^#[^\s#@]+$/.test(token)) {
+            tag = token.slice(1).toLowerCase();
+            continue;
+        }
         kept.push(token);
     }
 
     const text = kept.join(' ').trim();
     if (!text)
         return null;
-    return due ? {text, done: false, due} : {text, done: false};
+
+    const todo = {text, done: false};
+    if (due !== undefined)
+        todo.due = due;
+    if (tag !== undefined)
+        todo.tag = tag;
+    return todo;
+}
+
+// Gom nhóm theo tag (xếp A-Z, không tag vào "Khác" ở cuối) và sắp xếp trong nhóm
+export function groupAndSortTodos(todos) {
+    const taggedGroups = new Map();
+    const untagged = [];
+
+    todos.forEach((todo, index) => {
+        const entry = {todo, index};
+        const rawTag = typeof todo.tag === 'string' ? todo.tag.trim().toLowerCase() : '';
+        if (rawTag) {
+            if (!taggedGroups.has(rawTag))
+                taggedGroups.set(rawTag, []);
+            taggedGroups.get(rawTag).push(entry);
+        } else {
+            untagged.push(entry);
+        }
+    });
+
+    const soSanhTrongNhom = (a, b) => {
+        // Chưa xong lên trước
+        if (a.todo.done !== b.todo.done)
+            return a.todo.done ? 1 : -1;
+        // Hạn gần lên trước, việc có hạn đứng trước việc không hạn
+        if (a.todo.due && b.todo.due && a.todo.due !== b.todo.due)
+            return a.todo.due < b.todo.due ? -1 : 1;
+        if (a.todo.due && !b.todo.due)
+            return -1;
+        if (!a.todo.due && b.todo.due)
+            return 1;
+        return a.index - b.index;
+    };
+
+    const sortedTags = [...taggedGroups.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
+    const result = sortedTags.map(tag => ({
+        title: `#${tag}`,
+        items: taggedGroups.get(tag).sort(soSanhTrongNhom),
+    }));
+
+    if (untagged.length > 0) {
+        result.push({
+            title: 'Khác',
+            items: untagged.sort(soSanhTrongNhom),
+        });
+    }
+
+    return result;
 }
 
 // Đọc file JSON an toàn; nếu hỏng thì giữ lại bản .bak và trả giá trị mặc định
@@ -91,6 +149,8 @@ export function isValidTodo(item) {
     if (typeof item.text !== 'string' || typeof item.done !== 'boolean')
         return false;
     if (item.due !== undefined && !isValidDate(item.due))
+        return false;
+    if (item.tag !== undefined && (typeof item.tag !== 'string' || !item.tag.trim()))
         return false;
     return true;
 }

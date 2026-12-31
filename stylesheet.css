@@ -32,6 +32,13 @@
     spacing: 8px;
 }
 
+.pinboard-group-title {
+    font-weight: bold;
+    font-size: 0.9em;
+    color: #5c4b00;
+    padding-top: 4px;
+}
+
 .pinboard-done {
     color: #888888;
     text-decoration: line-through;
