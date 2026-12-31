@@ -7,6 +7,11 @@
     color: #222222;
 }
 
+.pinboard-title {
+    font-weight: bold;
+    padding-bottom: 4px;
+}
+
 .pinboard StEntry {
     color: #222222;
     background-color: #ffffff;

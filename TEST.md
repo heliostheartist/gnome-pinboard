@@ -22,3 +22,13 @@ dbus-run-session -- gnome-shell --nested --wayland
 - [ ] **Chịu lỗi file JSON hỏng**:
   - Ghi nội dung hỏng vào file: `echo '{hong' > ~/.local/share/pinboard/todos.json` (hoặc `echo '[null, 123]' > ~/.local/share/pinboard/todos.json`).
   - Mở lại nested shell (hoặc đăng nhập lại) -> extension không crash, hiện danh sách trống, và file cũ được đổi tên thành `~/.local/share/pinboard/todos.json.bak`.
+
+## 2a. Kéo thả vị trí
+- [ ] **Vị trí mặc định**: Khi chưa có `~/.local/share/pinboard/settings.json`, bảng nằm ở `(80, 80)` trên màn hình chính (và không đè lên thanh trên hay dock).
+- [ ] **Kéo bằng tiêu đề & kẹp vùng làm việc**:
+  - Giữ chuột trái vào dòng tiêu đề **Việc cần làm** và kéo đi -> bảng di chuyển mượt theo chuột (kể cả khi vẩy chuột nhanh).
+  - Kéo sát lên mép trên, mép trái (có dock), mép phải, mép dưới -> bảng bị chặn lại trong vùng làm việc của màn hình chính, không chui xuống dưới thanh trên hay dock.
+- [ ] **Lưu vị trí khi thả chuột**: Thả chuột sau khi kéo -> file `~/.local/share/pinboard/settings.json` được tạo/cập nhật dạng `{"x": ..., "y": ...}`.
+- [ ] **Khôi phục và đổi màn hình**:
+  - Đóng nested shell rồi mở lại (hoặc đăng xuất/đăng nhập lại) -> bảng xuất hiện đúng vị trí đã kéo.
+  - Đổi độ phân giải hoặc cắm/rút màn hình phụ -> bảng vẫn nằm gọn trong vùng làm việc màn hình chính, không biến mất ra ngoài màn hình.
