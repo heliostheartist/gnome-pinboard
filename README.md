@@ -2,6 +2,10 @@
 
 A personal desktop pinboard extension for **GNOME Shell 46** (Wayland) — always visible right on your wallpaper, sitting unobtrusively beneath every application window, with no standalone app or browser tab required. Built completely offline with native GNOME Shell APIs and zero external dependencies.
 
+<p align="center">
+  <img src="screenshots/overview.jpg" alt="Pinboard on the GNOME desktop: todo box, sticky note and glass photo pins" width="100%">
+</p>
+
 ---
 
 ## Features
@@ -12,9 +16,17 @@ A personal desktop pinboard extension for **GNOME Shell 46** (Wayland) — alway
   - Deleting a main task, sub-task, or sticky note reveals a **5-second Undo** (`Hoàn tác`) button.
 - **Detachable Floating Task Cards**:
   - Click the **pin** icon on any main task to detach it out of the Todo box into an independent, freely draggable card on the desktop; click the pin icon again to dock it back into the Todo box.
+
+  <p align="center">
+    <img src="screenshots/task-card.png" alt="A detached floating task card with sub-tasks and progress bar" width="360">
+  </p>
 - **Inline Mini Month Calendar**:
   - Click `CHỌN NGÀY` (or an existing `DD/MM` badge) to pop up a lightweight month calendar right next to the task (month navigation `‹`/`›`, quick **Today** / **Clear due date** actions). Typing `@YYYY-MM-DD` inline is also supported.
   - Deadlines automatically highlight in **orange** when due today and **red** when overdue, mute when completed, and refresh automatically across midnight.
+
+  <p align="center">
+    <img src="screenshots/calendar.png" alt="Inline mini month calendar popup for picking a due date" width="340">
+  </p>
 - **Multi-line Sticky Notes**:
   - Add notes (`220px` wide) from the `+ Note` button, type multi-line text with full IME support (`Enter` inserts a newline, `Esc` saves and releases keyboard focus), and cycle through 3 pastel paper colors (yellow, pink, blue).
 - **Frameless Glass Photo Pins**:
@@ -54,6 +66,7 @@ Pinboard targets **GNOME Shell 46** on **Ubuntu 24.04 (Wayland)** using modern *
 | `todoUtils.js` | Pure utilities: safe JSON I/O with `.bak` backup, calendar grid math, data normalization, `16px` work-area clamping, and `8px` edge snapping |
 | `stylesheet.css` | Smoked-glass styling for Todo/Task/Photo/Calendar cards and pastel paper themes for Sticky Notes |
 | `icons/` | Custom symbolic SVG pushpin icons (`pin-symbolic.svg`, `pin-active-symbolic.svg`) |
+| `screenshots/` | Images used in this README |
 | `TEST.md` | Manual verification checklist for each feature milestone |
 | `AGENTS.md` | Project specification and engineering constraints |
 
