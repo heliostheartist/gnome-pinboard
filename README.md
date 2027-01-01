@@ -28,7 +28,11 @@ A personal desktop pinboard extension for **GNOME Shell 46** (Wayland) — alway
     <img src="screenshots/calendar.png" alt="Inline mini month calendar popup for picking a due date" width="340">
   </p>
 - **Multi-line Sticky Notes**:
-  - Add notes (`220px` wide) from the `+ Note` button, type multi-line text with full IME support (`Enter` inserts a newline, `Esc` saves and releases keyboard focus), and cycle through 3 pastel paper colors (yellow, pink, blue).
+  - Add notes (`220px` wide) from the `+ Note` button, type multi-line text with full IME support (`Enter` inserts a newline, `Esc` saves and releases keyboard focus), and cycle through 3 translucent color tints (yellow, pink, blue) on the same smoked-glass surface as the Todo box. The text sits directly on the note with no inner box; the border lights up while typing, and the color/remove buttons only fade in on hover.
+
+  <p align="center">
+    <img src="screenshots/sticky-notes.png" alt="Two glass sticky notes tinted pink and blue" width="380">
+  </p>
 - **Frameless Glass Photo Pins**:
   - Click `+ Ảnh` to select `.png`, `.jpg`, or `.webp` images asynchronously via `zenity`. Selected images are copied into local app data and preserve their original aspect ratio across 3 preset widths (`160px`, `280px`, `420px`).
   - Styled as a `6px` borderless glass frame with true `12px` rounded photo corners and floating circular resize (`⤢`) and remove (`✕`) controls that fade in/out smoothly over `150ms` on hover without shifting layout dimensions.
@@ -64,7 +68,7 @@ Pinboard targets **GNOME Shell 46** on **Ubuntu 24.04 (Wayland)** using modern *
 | `calendarPopup.js` | Inline mini month calendar popup for picking or clearing due dates |
 | `board.js` | Sticky Notes, `zenity` image import, glass photo cards, `board.json` persistence, and z-order stacking |
 | `todoUtils.js` | Pure utilities: safe JSON I/O with `.bak` backup, calendar grid math, data normalization, `16px` work-area clamping, and `8px` edge snapping |
-| `stylesheet.css` | Smoked-glass styling for Todo/Task/Photo/Calendar cards and pastel paper themes for Sticky Notes |
+| `stylesheet.css` | Smoked-glass styling for Todo/Task/Photo/Calendar/Note cards, with 15% color tints for Sticky Notes |
 | `icons/` | Custom symbolic SVG pushpin icons (`pin-symbolic.svg`, `pin-active-symbolic.svg`) |
 | `screenshots/` | Images used in this README |
 | `TEST.md` | Manual verification checklist for each feature milestone |
@@ -114,7 +118,7 @@ Pinboard targets **GNOME Shell 46** on **Ubuntu 24.04 (Wayland)** using modern *
 | **Sub-tasks & Progress** | Inside any task card, click `+ thêm việc nhỏ...` and press `Enter` to add sub-tasks. Toggle sub-task checkboxes to advance the progress bar, or toggle the main task checkbox to complete/uncomplete all sub-tasks at once. |
 | **Detach / Dock Tasks** | Click the **pin** icon on a task header to detach it onto the desktop as an independent floating card (drag via `⠿` or by holding and dragging the title). Click the highlighted pin icon again to dock it back into the Todo box. |
 | **Due Dates & Calendar** | Click `CHỌN NGÀY` (or an existing `DD/MM` date) to open the mini calendar. Pick a day, click **Hôm nay** (Today) or **Xóa hạn** (Clear), or press `Esc` / click outside to dismiss. |
-| **Sticky Notes (`+ Note`)** | Click `+ Note` on the Todo header to spawn a note. Click inside to type multiple lines (`Enter` for newline, `Esc` to save and release keyboard). Click `●` to cycle colors (yellow / pink / blue), and drag `⠿ Note` to reposition. |
+| **Sticky Notes (`+ Note`)** | Click `+ Note` on the Todo header to spawn a note. Click inside to type multiple lines (`Enter` for newline, `Esc` to save and release keyboard). Click `●` (appears on hover) to cycle colors (yellow / pink / blue), and drag the padding around the text to reposition. |
 | **Glass Photos (`+ Ảnh`)** | Click `+ Ảnh` to pick a `.png`, `.jpg`, or `.webp` image. Hold and drag directly on the photo (`>= 5px`) to move it. Hover over the photo to reveal `⤢` (cycle `160` / `280` / `420`px width) and `✕` (remove photo and delete its copied file). |
 | **Undo & Snapping** | After deleting a main task, sub-task, or note via `✕`, click **Hoàn tác** (Undo) within `5 seconds` on the Todo box to restore it. Click any item to bring it to the front; drag within `8px` of another item's edge to snap into alignment. |
 
