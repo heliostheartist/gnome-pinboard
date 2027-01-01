@@ -1,5 +1,19 @@
 import GLib from 'gi://GLib';
 
+export const WORKAREA_MARGIN = 16;
+
+// Kẹp tọa độ một khung (rộng w, cao h) cách mọi mép vùng làm việc tối thiểu margin (16px)
+export function clampRectToArea(area, w, h, stageX, stageY, margin = WORKAREA_MARGIN) {
+    const minX = area.x + margin;
+    const minY = area.y + margin;
+    const maxX = Math.max(minX, area.x + area.width - margin - w);
+    const maxY = Math.max(minY, area.y + area.height - margin - h);
+    return [
+        Math.min(Math.max(stageX, minX), maxX),
+        Math.min(Math.max(stageY, minY), maxY),
+    ];
+}
+
 // Kiểm tra chuỗi ngày "YYYY-MM-DD" có tồn tại thật trên lịch hay không
 export function isValidDate(str) {
     if (typeof str !== 'string')

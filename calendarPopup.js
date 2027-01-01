@@ -3,7 +3,12 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {buildCalendarMonth, isValidDate, todayString} from './todoUtils.js';
+import {
+    buildCalendarMonth,
+    isValidDate,
+    todayString,
+    WORKAREA_MARGIN,
+} from './todoUtils.js';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -181,8 +186,8 @@ export class CalendarPopup {
                 ? (Main.layoutManager.getWorkAreaForMonitor(idx) ?? monitor)
                 : null;
 
-            // Nếu bung xuống dưới bị tràn cạnh dưới thì lật lên phía trên nút
-            if (area && targetY + natH > area.y + area.height)
+            // Nếu bung xuống dưới bị tràn lề 16px cạnh dưới thì lật lên phía trên nút
+            if (area && targetY + natH > area.y + area.height - WORKAREA_MARGIN)
                 targetY = ay - natH - 6;
 
             const [cx, cy] = this._ext.clampToWorkArea(calBox, targetX, targetY);

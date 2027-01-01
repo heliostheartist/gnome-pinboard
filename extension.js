@@ -10,6 +10,7 @@ import {BoardManager} from './board.js';
 import {CalendarPopup} from './calendarPopup.js';
 import {buildTaskCard} from './taskCard.js';
 import {
+    clampRectToArea,
     isValidTodo,
     loadJsonSafe,
     normalizeTodo,
@@ -288,12 +289,7 @@ export default class PinboardExtension extends Extension {
         const w = natW || actor.width;
         const h = natH || actor.height;
 
-        const maxX = Math.max(area.x, area.x + area.width - w);
-        const maxY = Math.max(area.y, area.y + area.height - h);
-        return [
-            Math.min(Math.max(stageX, area.x), maxX),
-            Math.min(Math.max(stageY, area.y), maxY),
-        ];
+        return clampRectToArea(area, w, h, stageX, stageY);
     }
 
     // Gắn xử lý nổi lên trên cùng khi chạm + phím Enter/Esc cho hộp Todo và thẻ Task rời

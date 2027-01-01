@@ -17,8 +17,8 @@ dbus-run-session -- gnome-shell --nested --wayland
 - [ ] **Đọc được `todos.json` cũ**: Ghi thử định dạng cũ `[{"text": "Việc cũ", "done": false, "due": "2027-01-15", "tag": "os"}]` vào `~/.local/share/pinboard/todos.json` rồi mở lại nested shell -> đọc lên bình thường thành một Task chính kèm hạn `15/01`, không lỗi.
 - [ ] **Chịu lỗi file JSON hỏng**: Ghi `echo '{hong' > ~/.local/share/pinboard/todos.json` rồi mở lại nested shell -> extension không crash, file cũ được đổi thành `todos.json.bak`.
 
-## 2a. Kéo thả vị trí
-- [ ] **Kéo hộp Todo bằng tiêu đề**: Giữ chuột trái vào chữ **Việc cần làm** và kéo đi -> hộp di chuyển mượt, bị chặn trong vùng làm việc của màn hình chính (không chui dưới thanh trên hay dock), thả chuột lưu `{x, y}` vào `settings.json`.
+## 2a. Kéo thả vị trí & Khoảng cách mép 16px
+- [ ] **Kéo hộp Todo & cách mép tối thiểu 16px**: Giữ chuột trái vào chữ **Việc cần làm** và kéo sát về cả 4 phía (thanh trên, dock trái/dưới, mép phải) -> mọi món trên bảng (hộp Todo, thẻ Task rời, tờ Note, khung Ảnh) đều dừng lại cách mép vùng làm việc tối thiểu `16px`, thả chuột lưu `{x, y}` vào `settings.json`.
 - [ ] **Khôi phục & đổi màn hình**: Mở lại nested shell hoặc đổi độ phân giải/màn hình -> hộp vẫn ở đúng vị trí và nằm gọn trong vùng làm việc.
 
 ## 2b. Deadline & Lịch tháng mini
