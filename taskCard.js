@@ -45,6 +45,7 @@ export function buildTaskCard(ext, task, options = {}) {
         today,
         modalRoot = null,
         dragTarget = null,
+        shadowTarget = null,
         isPinned = false,
         onTogglePin = null,
         onDragDrop = null,
@@ -59,6 +60,7 @@ export function buildTaskCard(ext, task, options = {}) {
     });
     const activeModalRoot = modalRoot ?? card;
     const activeDragTarget = dragTarget ?? card;
+    const activeShadowTarget = shadowTarget ?? card;
 
     // Hàng tiêu đề Task chính: [⠿ nếu ghim rời] [☐] Tiêu đề ... [Hạn nếu không có sub] [Thanh tiến độ] [📌] [✕]
     const head = new St.BoxLayout({style_class: 'pinboard-task-head'});
@@ -71,7 +73,7 @@ export function buildTaskCard(ext, task, options = {}) {
             style_class: 'pinboard-task-grip',
         });
         head.add_child(dragGrip);
-        ext.setupActorDrag(dragGrip, activeDragTarget, onDragDrop, null, card);
+        ext.setupActorDrag(dragGrip, activeDragTarget, onDragDrop, null, activeShadowTarget);
     }
 
     const mainCheck = new St.Button({
@@ -148,7 +150,7 @@ export function buildTaskCard(ext, task, options = {}) {
     };
 
     if (isPinned)
-        ext.setupActorDrag(titleBtn, activeDragTarget, onDragDrop, startInlineRename, card);
+        ext.setupActorDrag(titleBtn, activeDragTarget, onDragDrop, startInlineRename, activeShadowTarget);
     else
         titleBtn.connect('clicked', () => startInlineRename());
     titleSlot.set_child(titleBtn);

@@ -3,6 +3,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {GlassContainer} from './glassShadow.js';
 import {
     buildCalendarMonth,
     isValidDate,
@@ -43,12 +44,17 @@ export class CalendarPopup {
             height: global.stage.height,
         });
 
+        const calWrap = new GlassContainer({
+            radius: 16,
+            reactive: true,
+        });
         const calBox = new St.BoxLayout({
             style_class: 'pinboard-calendar',
             vertical: true,
             reactive: true,
         });
-        overlay.add_child(calBox);
+        calWrap.addLayer(calBox);
+        overlay.add_child(calWrap);
 
         const renderMonth = () => {
             calBox.destroy_all_children();
@@ -174,8 +180,8 @@ export class CalendarPopup {
                 [aw, ah] = anchorActor.get_transformed_size();
             }
 
-            const [, natW] = calBox.get_preferred_width(-1);
-            const [, natH] = calBox.get_preferred_height(natW);
+            const [, natW] = calWrap.get_preferred_width(-1);
+            const [, natH] = calWrap.get_preferred_height(natW);
 
             let targetX = ax + aw - natW;
             let targetY = ay + ah + 6;
@@ -190,13 +196,13 @@ export class CalendarPopup {
             if (area && targetY + natH > area.y + area.height - WORKAREA_MARGIN)
                 targetY = ay - natH - 6;
 
-            const [cx, cy] = this._ext.clampToWorkArea(calBox, targetX, targetY);
-            calBox.set_position(Math.round(cx), Math.round(cy));
+            const [cx, cy] = this._ext.clampToWorkArea(calWrap, targetX, targetY);
+            calWrap.set_position(Math.round(cx), Math.round(cy));
         };
 
         overlay.connect('button-press-event', (_actor, event) => {
             const src = event.get_source();
-            if (!src || (src !== calBox && !calBox.contains(src))) {
+            if (!src || (src !== calWrap && !calWrap.contains(src))) {
                 this.close();
                 return Clutter.EVENT_STOP;
             }

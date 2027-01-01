@@ -7,6 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {GlassContainer} from './glassShadow.js';
 import {
     isValidBoardItem,
     loadJsonSafe,
@@ -247,8 +248,8 @@ export class BoardManager {
     }
 
     _mountNoteActor(item) {
-        const card = new St.Widget({
-            layout_manager: new Clutter.BinLayout(),
+        const card = new GlassContainer({
+            radius: 18,
             style_class: 'pinboard-note-card',
             reactive: true,
         });
@@ -304,10 +305,10 @@ export class BoardManager {
         controlsBar.add_child(colorBtn);
         controlsBar.add_child(closeBtn);
 
-        card.add_child(glassSurface);
-        card.add_child(colorTint);
-        card.add_child(entry);
-        card.add_child(controlsBar);
+        card.addLayer(glassSurface);
+        card.addLayer(colorTint);
+        card.addLayer(entry);
+        card.addLayer(controlsBar);
 
         const setEditing = active => {
             if (active) {
@@ -432,7 +433,7 @@ export class BoardManager {
                 syncHoverWithPointer();
             },
             null,
-            glassSurface
+            card
         );
 
         Main.layoutManager._backgroundGroup.add_child(card);
@@ -448,8 +449,8 @@ export class BoardManager {
     }
 
     _mountImageActor(item) {
-        const card = new St.Widget({
-            layout_manager: new Clutter.BinLayout(),
+        const card = new GlassContainer({
+            radius: 18,
             style_class: 'pinboard-image-card',
             reactive: true,
         });
@@ -494,9 +495,9 @@ export class BoardManager {
         controlsBar.add_child(sizeBtn);
         controlsBar.add_child(closeBtn);
 
-        card.add_child(glassFrame);
-        card.add_child(topShine);
-        card.add_child(controlsBar);
+        card.addLayer(glassFrame);
+        card.addLayer(topShine);
+        card.addLayer(controlsBar);
 
         const applyImageSize = () => {
             const imgPath = GLib.build_filenamev([this._imagesDir, item.file]);
@@ -622,7 +623,7 @@ export class BoardManager {
 
                 if (!isDragging) {
                     isDragging = true;
-                    glassFrame.add_style_class_name('pinboard-image-glass-dragging');
+                    card.setDragging(true);
                 }
                 const [nx, ny] = this._ext.dragPositionFor(
                     card, cardStartX + cx - startX, cardStartY + cy - startY);
@@ -635,7 +636,7 @@ export class BoardManager {
                 const [cx, cy] = event.get_coords();
                 const wasDragging = isDragging;
                 isDragging = false;
-                glassFrame.remove_style_class_name('pinboard-image-glass-dragging');
+                card.setDragging(false);
                 this._releaseImageDrag();
 
                 if (wasDragging) {

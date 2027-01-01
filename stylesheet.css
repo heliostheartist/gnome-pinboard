@@ -5,7 +5,6 @@
     background-gradient-start: rgba(26, 28, 34, 0.74);
     background-gradient-end: rgba(18, 20, 25, 0.80);
     border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.34);
     color: #f6f4f0;
     transition-duration: 150ms;
 }
@@ -29,10 +28,6 @@
 
 .pinboard-glass-hover {
     border: 1px solid rgba(255, 255, 255, 0.30);
-}
-
-.pinboard-glass-dragging {
-    box-shadow: 0 14px 32px 0 rgba(0, 0, 0, 0.54);
 }
 
 .pinboard-header {
@@ -442,16 +437,11 @@
     border-radius: 18px;
     background-color: rgba(255, 255, 255, 0.10);
     border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 8px 22px 0 rgba(0, 0, 0, 0.30);
     transition-duration: 150ms;
 }
 
 .pinboard-image-glass-hover {
     border: 1px solid rgba(255, 255, 255, 0.32);
-}
-
-.pinboard-image-glass-dragging {
-    box-shadow: 0 14px 32px 0 rgba(0, 0, 0, 0.54);
 }
 
 /* Lớp viền sáng ở cạnh trên (vì St chỉ vẽ 1 màu border chung khi có border-radius) */
@@ -508,7 +498,6 @@
     background-gradient-start: rgba(28, 30, 36, 0.88);
     background-gradient-end: rgba(20, 22, 27, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.42);
     color: #f6f4f0;
 }
 

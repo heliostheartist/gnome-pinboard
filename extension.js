@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BoardManager} from './board.js';
 import {CalendarPopup} from './calendarPopup.js';
+import {GlassContainer} from './glassShadow.js';
 import {buildTaskCard} from './taskCard.js';
 import {
     clampRectToArea,
@@ -43,8 +44,8 @@ export default class PinboardExtension extends Extension {
         this._todos = this._load();
         this._pos = this._loadSettings();
 
-        this._box = new St.Widget({
-            layout_manager: new Clutter.BinLayout(),
+        this._box = new GlassContainer({
+            radius: 18,
             reactive: true,
         });
         this._glassPanel = new St.BoxLayout({
@@ -109,8 +110,8 @@ export default class PinboardExtension extends Extension {
         this._glassPanel.add_child(this._scrollView);
         this._glassPanel.add_child(this._undoBtn);
         this._glassPanel.add_child(this._entry);
-        this._box.add_child(this._glassPanel);
-        this._box.add_child(todoTopShine);
+        this._box.addLayer(this._glassPanel);
+        this._box.addLayer(todoTopShine);
 
         Main.layoutManager._backgroundGroup.add_child(this._box);
         this._calendar = new CalendarPopup(this);
@@ -133,7 +134,7 @@ export default class PinboardExtension extends Extension {
                 }
             },
             null,
-            this._glassPanel
+            this._box
         );
 
         const focusMainEntry = () => this.grabModal(
@@ -264,7 +265,10 @@ export default class PinboardExtension extends Extension {
                     return Clutter.EVENT_STOP;
                 if (!moved) {
                     moved = true;
-                    shadowActor?.add_style_class_name('pinboard-glass-dragging');
+                    if (typeof shadowActor?.setDragging === 'function')
+                        shadowActor.setDragging(true);
+                    else
+                        shadowActor?.add_style_class_name('pinboard-glass-dragging');
                 }
                 const [nx, ny] = this.dragPositionFor(
                     targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
@@ -276,7 +280,10 @@ export default class PinboardExtension extends Extension {
                 event.get_button() === Clutter.BUTTON_PRIMARY) {
                 const [cx, cy] = event.get_coords();
                 const wasMoved = moved;
-                shadowActor?.remove_style_class_name('pinboard-glass-dragging');
+                if (typeof shadowActor?.setDragging === 'function')
+                    shadowActor.setDragging(false);
+                else
+                    shadowActor?.remove_style_class_name('pinboard-glass-dragging');
                 this.releaseDrag();
                 if (wasMoved) {
                     const [nx, ny] = this.dragPositionFor(
@@ -480,8 +487,8 @@ export default class PinboardExtension extends Extension {
             activePinned.add(task);
             let wrapper = this._pinnedActors.get(task);
             if (!wrapper) {
-                wrapper = new St.Widget({
-                    layout_manager: new Clutter.BinLayout(),
+                wrapper = new GlassContainer({
+                    radius: 18,
                     reactive: true,
                 });
                 this._attachGlassHover(wrapper);
@@ -492,11 +499,12 @@ export default class PinboardExtension extends Extension {
                 this._pinnedActors.set(task, wrapper);
             }
 
-            wrapper.destroy_all_children();
+            wrapper.clearLayers();
             const card = buildTaskCard(this, task, {
                 today: this._today,
                 modalRoot: wrapper,
                 dragTarget: wrapper,
+                shadowTarget: wrapper,
                 isPinned: true,
                 onTogglePin: t => this._togglePinTask(t),
                 onDragDrop: (nx, ny) => {
@@ -517,8 +525,8 @@ export default class PinboardExtension extends Extension {
                 reactive: false,
             });
             wrapper._glassTarget = {surface: card, shine: pinShine};
-            wrapper.add_child(card);
-            wrapper.add_child(pinShine);
+            wrapper.addLayer(card);
+            wrapper.addLayer(pinShine);
             this._placePinnedActor(task, wrapper, false);
         }
 
