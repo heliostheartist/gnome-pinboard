@@ -34,18 +34,18 @@ class GlassContainer extends St.Widget {
         this._shadowArea.connect('repaint', area => this._repaintShadow(area));
         this.add_child(this._shadowArea);
 
-        this.content = new St.Widget({
+        this._layers = new St.Widget({
             layout_manager: new Clutter.BinLayout(),
         });
-        this.add_child(this.content);
+        this.add_child(this._layers);
     }
 
     addLayer(actor) {
-        this.content.add_child(actor);
+        this._layers.add_child(actor);
     }
 
     clearLayers() {
-        this.content.destroy_all_children();
+        this._layers.destroy_all_children();
     }
 
     setDragging(dragging) {
@@ -57,11 +57,11 @@ class GlassContainer extends St.Widget {
     }
 
     vfunc_get_preferred_width(forHeight) {
-        return this.content.get_preferred_width(forHeight);
+        return this._layers.get_preferred_width(forHeight);
     }
 
     vfunc_get_preferred_height(forWidth) {
-        return this.content.get_preferred_height(forWidth);
+        return this._layers.get_preferred_height(forWidth);
     }
 
     vfunc_allocate(box) {
@@ -83,7 +83,7 @@ class GlassContainer extends St.Widget {
         contentBox.y1 = 0;
         contentBox.x2 = w;
         contentBox.y2 = h;
-        this.content.allocate(contentBox);
+        this._layers.allocate(contentBox);
 
         if (w !== this._lastW || h !== this._lastH || scale !== this._lastScale) {
             this._lastW = w;
@@ -140,3 +140,4 @@ class GlassContainer extends St.Widget {
         cr.$dispose();
     }
 });
+
