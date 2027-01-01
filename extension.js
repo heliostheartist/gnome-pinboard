@@ -43,11 +43,24 @@ export default class PinboardExtension extends Extension {
         this._todos = this._load();
         this._pos = this._loadSettings();
 
-        this._box = new St.BoxLayout({
-            style_class: 'pinboard',
-            vertical: true,
+        this._box = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
             reactive: true,
         });
+        this._glassPanel = new St.BoxLayout({
+            style_class: 'pinboard',
+            vertical: true,
+            x_expand: true,
+            y_expand: true,
+        });
+        const todoTopShine = new St.Widget({
+            style_class: 'pinboard-glass-shine',
+            x_expand: true,
+            y_expand: true,
+            reactive: false,
+        });
+        this._box._glassTarget = {surface: this._glassPanel, shine: todoTopShine};
+        this._attachGlassHover(this._box);
 
         // Thanh đầu hộp todo: tiêu đề để kéo thả + nút "+ Note" và "+ Ảnh"
         const header = new St.BoxLayout({style_class: 'pinboard-header'});
@@ -92,10 +105,12 @@ export default class PinboardExtension extends Extension {
             style_class: 'pinboard-add-project-entry',
         });
 
-        this._box.add_child(header);
-        this._box.add_child(this._scrollView);
-        this._box.add_child(this._undoBtn);
-        this._box.add_child(this._entry);
+        this._glassPanel.add_child(header);
+        this._glassPanel.add_child(this._scrollView);
+        this._glassPanel.add_child(this._undoBtn);
+        this._glassPanel.add_child(this._entry);
+        this._box.add_child(this._glassPanel);
+        this._box.add_child(todoTopShine);
 
         Main.layoutManager._backgroundGroup.add_child(this._box);
         this._calendar = new CalendarPopup(this);
@@ -106,14 +121,20 @@ export default class PinboardExtension extends Extension {
         this._render();
         this._placeAll();
 
-        this.setupActorDrag(title, this._box, (nx, ny) => {
-            const monitor = Main.layoutManager.primaryMonitor;
-            if (monitor) {
-                this._pos.x = Math.round(nx - monitor.x);
-                this._pos.y = Math.round(ny - monitor.y);
-                this._saveSettings();
-            }
-        });
+        this.setupActorDrag(
+            title,
+            this._box,
+            (nx, ny) => {
+                const monitor = Main.layoutManager.primaryMonitor;
+                if (monitor) {
+                    this._pos.x = Math.round(nx - monitor.x);
+                    this._pos.y = Math.round(ny - monitor.y);
+                    this._saveSettings();
+                }
+            },
+            null,
+            this._glassPanel
+        );
 
         const focusMainEntry = () => this.grabModal(
             this._box, this._entry, null, () => this._submitMainTask());
@@ -179,7 +200,41 @@ export default class PinboardExtension extends Extension {
         this.releaseKeyboard();
     }
 
-    setupActorDrag(handle, targetActor, onDrop, onClick = null) {
+    // Làm viền và ánh sáng cạnh trên sáng hơn nhẹ khi rê chuột vào khung kính (chỉ gắn signal 1 lần trên rootActor)
+    _attachGlassHover(rootActor) {
+        let hovered = false;
+        const setHovered = next => {
+            if (hovered === next)
+                return;
+            hovered = next;
+            const target = rootActor._glassTarget;
+            if (!target)
+                return;
+            if (hovered) {
+                target.surface?.add_style_class_name('pinboard-glass-hover');
+                target.shine?.add_style_class_name('pinboard-glass-shine-hover');
+            } else {
+                target.surface?.remove_style_class_name('pinboard-glass-hover');
+                target.shine?.remove_style_class_name('pinboard-glass-shine-hover');
+            }
+        };
+
+        rootActor.connect('enter-event', () => {
+            setHovered(true);
+            return Clutter.EVENT_PROPAGATE;
+        });
+        rootActor.connect('leave-event', (_actor, event) => {
+            const related = event.get_related();
+            const grabActor = global.stage.get_grab_actor();
+            if ((related && (related === rootActor || rootActor.contains(related))) ||
+                (grabActor && (grabActor === rootActor || rootActor.contains(grabActor))))
+                return Clutter.EVENT_PROPAGATE;
+            setHovered(false);
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    setupActorDrag(handle, targetActor, onDrop, onClick = null, shadowActor = null) {
         let startX = 0;
         let startY = 0;
         let actorStartX = 0;
@@ -207,7 +262,10 @@ export default class PinboardExtension extends Extension {
                 const [cx, cy] = event.get_coords();
                 if (!moved && Math.hypot(cx - startX, cy - startY) < 4)
                     return Clutter.EVENT_STOP;
-                moved = true;
+                if (!moved) {
+                    moved = true;
+                    shadowActor?.add_style_class_name('pinboard-glass-dragging');
+                }
                 const [nx, ny] = this.dragPositionFor(
                     targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
                 targetActor.set_position(nx, ny);
@@ -218,6 +276,7 @@ export default class PinboardExtension extends Extension {
                 event.get_button() === Clutter.BUTTON_PRIMARY) {
                 const [cx, cy] = event.get_coords();
                 const wasMoved = moved;
+                shadowActor?.remove_style_class_name('pinboard-glass-dragging');
                 this.releaseDrag();
                 if (wasMoved) {
                     const [nx, ny] = this.dragPositionFor(
@@ -421,7 +480,11 @@ export default class PinboardExtension extends Extension {
             activePinned.add(task);
             let wrapper = this._pinnedActors.get(task);
             if (!wrapper) {
-                wrapper = new St.Bin({reactive: true});
+                wrapper = new St.Widget({
+                    layout_manager: new Clutter.BinLayout(),
+                    reactive: true,
+                });
+                this._attachGlassHover(wrapper);
                 this.attachModalKeyHandlers(wrapper, () => {
                     wrapper.get_parent()?.set_child_above_sibling(wrapper, null);
                 });
@@ -429,6 +492,7 @@ export default class PinboardExtension extends Extension {
                 this._pinnedActors.set(task, wrapper);
             }
 
+            wrapper.destroy_all_children();
             const card = buildTaskCard(this, task, {
                 today: this._today,
                 modalRoot: wrapper,
@@ -444,7 +508,17 @@ export default class PinboardExtension extends Extension {
                     }
                 },
             });
-            wrapper.set_child(card);
+            card.x_expand = true;
+            card.y_expand = true;
+            const pinShine = new St.Widget({
+                style_class: 'pinboard-glass-shine',
+                x_expand: true,
+                y_expand: true,
+                reactive: false,
+            });
+            wrapper._glassTarget = {surface: card, shine: pinShine};
+            wrapper.add_child(card);
+            wrapper.add_child(pinShine);
             this._placePinnedActor(task, wrapper, false);
         }
 
@@ -653,6 +727,7 @@ export default class PinboardExtension extends Extension {
         this._board = null;
         this._box.destroy();
         this._box = null;
+        this._glassPanel = null;
         this._entry = null;
         this._list = null;
         this._scrollView = null;

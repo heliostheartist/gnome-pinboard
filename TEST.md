@@ -33,7 +33,10 @@ dbus-run-session -- gnome-shell --nested --wayland
   - Tick hoàn thành (`✓`) mục đó -> nhãn ngày hết màu cam/đỏ, chuyển sang màu xám gạch ngang.
   - Qua ngày mới (timeout 3 phút) -> màu cam/đỏ tự cập nhật lại.
 
-## 2c. Task chính, Sub-task & Tách thẻ rời (`📌`)
+## 2c. Task chính, Sub-task, Tách thẻ rời & Giao diện kính
+- [ ] **Giao diện kính & độ tương phản chữ**:
+  - Hộp Todo và thẻ Task tách rời có bo góc ngoài `18px`, viền `1px` trắng mờ có cạnh trên sáng hơn, đổ bóng mềm; khi rê chuột vào thì viền sáng lên nhẹ, khi kéo thì bóng đổ đậm hơn.
+  - Thử đổi hình nền máy giữa ảnh sáng màu và ảnh tối màu -> chữ tiêu đề, sub-task, hạn chót trên hộp Todo và thẻ Task rời đều giữ độ tương phản cao, đọc rõ ràng.
 - [ ] **Sub-task & thanh tiến độ**:
   - Trong một thẻ Task chính, bấm vào ô `+ thêm việc nhỏ...`, gõ lần lượt 2-3 việc nhỏ rồi nhấn `Enter` -> các dòng sub-task hiện bên dưới.
   - Tick `✓` từng sub-task -> thanh tiến độ ngang ở góc trên thẻ đầy dần theo tỉ lệ; khi tick hết các sub-task thì ô tick của Task chính tự chuyển sang `✓` (và tick trực tiếp ô của Task chính sẽ đánh dấu/bỏ đánh dấu toàn bộ sub-task).

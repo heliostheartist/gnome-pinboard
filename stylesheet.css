@@ -1,12 +1,35 @@
-/* Hộp Todo chính: tông tối ấm giống ảnh mẫu */
+/* Hộp Todo chính & Thẻ Task rời: phong cách kính mờ tối (smoked glass) giữ độ tương phản chữ cao */
 .pinboard {
     width: 332px;
-    padding: 14px;
+    padding: 13px;
     spacing: 10px;
-    border-radius: 16px;
-    background-color: #1c1917;
-    border: 1px solid #332e2a;
-    color: #e7dfd5;
+    border-radius: 18px;
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(26, 28, 34, 0.74);
+    background-gradient-end: rgba(18, 20, 25, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.34);
+    color: #f6f4f0;
+    transition-duration: 150ms;
+}
+
+/* Lớp viền sáng cạnh trên dùng chung cho hộp Todo và thẻ Task rời */
+.pinboard-glass-shine {
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.32);
+    transition-duration: 150ms;
+}
+
+.pinboard-glass-shine-hover {
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+.pinboard-glass-hover {
+    border: 1px solid rgba(255, 255, 255, 0.30);
+}
+
+.pinboard-glass-dragging {
+    box-shadow: 0 14px 32px 0 rgba(0, 0, 0, 0.54);
 }
 
 .pinboard-header {
@@ -16,23 +39,26 @@
 
 .pinboard-title {
     font-weight: bold;
-    font-size: 1.02em;
-    color: #d6cdc2;
+    font-size: 1.03em;
+    color: #f7f5f2;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     padding: 2px 0;
 }
 
 .pinboard-top-btn {
-    padding: 4px 9px;
-    border-radius: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
     font-size: 0.82em;
     font-weight: bold;
-    background-color: #2c2723;
-    border: 1px solid #3d3630;
-    color: #cfc6ba;
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f2efe9;
+    transition-duration: 150ms;
 }
 
 .pinboard-top-btn:hover {
-    background-color: #38312c;
+    background-color: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.30);
 }
 
 .pinboard-scroll {
@@ -40,21 +66,47 @@
 }
 
 .pinboard-list {
-    spacing: 10px;
+    spacing: 9px;
 }
 
-/* Thẻ Task chính (dùng chung cho cả trong hộp Todo lẫn thẻ ghim rời) */
+/* Thẻ Task nằm trong hộp Todo: lớp kính sáng mỏng đồng tâm 12px */
 .pinboard-task-card {
-    padding: 12px 13px;
+    padding: 11px 12px;
     spacing: 8px;
-    border-radius: 14px;
-    background-color: #24201d;
-    border: 1px solid #3a342f;
-    color: #e7dfd5;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+    color: #f6f4f0;
+    transition-duration: 150ms;
 }
 
+.pinboard-task-card:hover {
+    background-color: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+/* Thẻ Task khi tách rời ra màn hình: kính mờ tối bo 18px + đổ bóng mềm để chữ rõ trên mọi hình nền */
 .pinboard-task-card-pinned {
-    width: 304px;
+    width: 306px;
+    padding: 12px 13px;
+    border-radius: 18px;
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(26, 28, 34, 0.74);
+    background-gradient-end: rgba(18, 20, 25, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.34);
+}
+
+.pinboard-task-card-pinned:hover {
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(28, 30, 36, 0.76);
+    background-gradient-end: rgba(20, 22, 28, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.30);
+}
+
+.pinboard-task-card-pinned.pinboard-glass-dragging {
+    box-shadow: 0 14px 32px 0 rgba(0, 0, 0, 0.54);
 }
 
 .pinboard-task-head {
@@ -63,13 +115,14 @@
 
 .pinboard-task-grip {
     font-weight: bold;
-    color: #7d7368;
+    color: rgba(245, 240, 234, 0.65);
     padding-right: 2px;
 }
 
 .pinboard-task-title {
     font-weight: bold;
-    color: #cfc6ba;
+    color: #f7f5f2;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .pinboard-title-edit-btn {
@@ -79,31 +132,33 @@
 
 .pinboard-inline-entry {
     padding: 3px 6px;
-    border-radius: 6px;
-    background-color: #181513;
-    border: 1px solid #524840;
-    color: #e7dfd5;
+    border-radius: 7px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
 }
 
-/* Ô tick vuông bo góc giống ảnh mẫu */
+/* Ô tick vuông bo góc bằng kính mờ */
 .pinboard-check {
     width: 18px;
     height: 18px;
     border-radius: 5px;
-    border: 1px solid #5c534b;
-    background-color: transparent;
-    color: #e7dfd5;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
     font-size: 0.78em;
     font-weight: bold;
+    transition-duration: 150ms;
 }
 
 .pinboard-check:hover {
-    border-color: #8a7d71;
+    border-color: rgba(255, 255, 255, 0.55);
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .pinboard-check-done {
-    background-color: #4a423b;
-    border-color: #6b6056;
+    background-color: rgba(240, 149, 101, 0.32);
+    border-color: rgba(245, 166, 122, 0.65);
 }
 
 /* Thanh tiến độ nhỏ bên phải tiêu đề Task chính */
@@ -111,21 +166,27 @@
     width: 40px;
     height: 4px;
     border-radius: 2px;
-    background-color: #463f39;
+    background-color: rgba(255, 255, 255, 0.18);
 }
 
 .pinboard-progress-fill {
     height: 4px;
     border-radius: 2px;
-    background-color: #c97248;
+    background-color: #f39a6b;
 }
 
 .pinboard-icon-btn {
     padding: 3px 5px;
-    border-radius: 6px;
+    border-radius: 999px;
     font-size: 0.82em;
-    color: #9e9386;
+    color: rgba(245, 240, 234, 0.78);
     background-color: transparent;
+    transition-duration: 150ms;
+}
+
+.pinboard-icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
 }
 
 .pinboard-pin-icon {
@@ -133,14 +194,9 @@
     -st-icon-style: symbolic;
 }
 
-.pinboard-icon-btn:hover {
-    background-color: #332d28;
-    color: #e7dfd5;
-}
-
 .pinboard-pin-active {
-    background-color: #3d3129;
-    color: #f09565;
+    background-color: rgba(240, 149, 101, 0.22);
+    color: #ffab7a;
 }
 
 /* Dòng sub-task */
@@ -150,57 +206,64 @@
 }
 
 .pinboard-subtask-text {
-    color: #beb4a8;
+    color: #ede9e3;
     font-size: 0.94em;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
 }
 
 .pinboard-sub-del {
     padding: 1px 5px;
-    border-radius: 5px;
+    border-radius: 999px;
     font-size: 0.78em;
-    color: #6e655d;
+    color: rgba(240, 235, 228, 0.55);
     background-color: transparent;
+    transition-duration: 150ms;
 }
 
 .pinboard-sub-del:hover {
-    color: #e57373;
-    background-color: #332d28;
+    color: #ff8080;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
-/* Nút chọn hạn chót (ASSIGN DAYS / DD/MM) */
+/* Nút chọn hạn chót (CHỌN NGÀY / DD/MM) */
 .pinboard-date-btn {
     padding: 2px 6px;
-    border-radius: 5px;
+    border-radius: 6px;
     font-size: 0.76em;
     background-color: transparent;
+    transition-duration: 150ms;
 }
 
 .pinboard-date-btn:hover {
-    background-color: #332d28;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .pinboard-date-assign {
-    color: #b86b4b;
+    color: #f3a178;
     font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .pinboard-date-set {
-    color: #bfb5a8;
+    color: #eae4dc;
     font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .pinboard-due-today {
-    color: #f08c2e;
+    color: #ffa64d;
     font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .pinboard-due-overdue {
-    color: #e25858;
+    color: #ff6e6e;
     font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .pinboard-done {
-    color: #6e655d;
+    color: rgba(235, 230, 222, 0.46);
     text-decoration: line-through;
 }
 
@@ -212,7 +275,7 @@
 }
 
 .pinboard-add-plus {
-    color: #8a7f73;
+    color: rgba(245, 240, 234, 0.65);
     font-weight: bold;
 }
 
@@ -221,34 +284,40 @@
     border-radius: 6px;
     background-color: transparent;
     border: none;
-    color: #e7dfd5;
+    color: #ffffff;
     font-size: 0.9em;
 }
 
 .pinboard-subtask-entry StLabel.hint-text {
-    color: #7d7368;
+    color: rgba(240, 235, 228, 0.56);
 }
 
 /* Khung viền nét đứt "+ Thêm task chính..." ở đáy hộp Todo */
 .pinboard-add-project-entry {
     padding: 9px 12px;
-    border-radius: 13px;
-    background-color: transparent;
-    border: 1px dashed #463f39;
-    color: #e7dfd5;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    transition-duration: 150ms;
+}
+
+.pinboard-add-project-entry:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px dashed rgba(255, 255, 255, 0.36);
 }
 
 .pinboard-add-project-entry StLabel.hint-text {
-    color: #8a7f73;
+    color: rgba(242, 238, 232, 0.62);
 }
 
 .pinboard-undo {
     padding: 6px 10px;
-    border-radius: 9px;
+    border-radius: 10px;
     font-weight: bold;
-    background-color: #383028;
-    border: 1px solid #574a3e;
-    color: #f09565;
+    background-color: rgba(240, 149, 101, 0.20);
+    border: 1px solid rgba(255, 180, 138, 0.36);
+    color: #ffb387;
 }
 
 /* Tờ Note 3 màu giữ nguyên phong cách giấy dán */
@@ -366,14 +435,17 @@
     color: #f08a8a;
 }
 
-/* Lịch tháng mini chọn hạn chót */
+/* Lịch tháng mini chọn hạn chót đồng bộ phong cách kính */
 .pinboard-calendar {
     padding: 10px;
     spacing: 6px;
-    border-radius: 12px;
-    background-color: #24201d;
-    border: 1px solid #443d36;
-    color: #e7dfd5;
+    border-radius: 16px;
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(28, 30, 36, 0.88);
+    background-gradient-end: rgba(20, 22, 27, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.42);
+    color: #f6f4f0;
 }
 
 .pinboard-cal-nav {
@@ -384,16 +456,21 @@
 .pinboard-cal-title {
     font-weight: bold;
     font-size: 0.92em;
-    color: #e7dfd5;
+    color: #f7f5f2;
 }
 
 .pinboard-cal-nav-btn {
     width: 24px;
     height: 24px;
-    border-radius: 6px;
-    background-color: #332d28;
-    color: #e7dfd5;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f7f5f2;
     font-weight: bold;
+}
+
+.pinboard-cal-nav-btn:hover {
+    background-color: rgba(255, 255, 255, 0.20);
 }
 
 .pinboard-cal-row {
@@ -405,7 +482,7 @@
     height: 20px;
     font-size: 0.75em;
     font-weight: bold;
-    color: #8f8478;
+    color: rgba(240, 235, 228, 0.60);
 }
 
 .pinboard-cal-empty {
@@ -416,24 +493,24 @@
 .pinboard-cal-day {
     width: 28px;
     height: 26px;
-    border-radius: 6px;
+    border-radius: 7px;
     font-size: 0.85em;
-    color: #d8cfc3;
+    color: #eeeae3;
     background-color: transparent;
 }
 
 .pinboard-cal-day:hover {
-    background-color: #38312b;
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .pinboard-cal-today {
-    border: 1px solid #d97742;
-    color: #f29a5e;
+    border: 1px solid #f39a6b;
+    color: #ffb085;
     font-weight: bold;
 }
 
 .pinboard-cal-selected {
-    background-color: #c97248;
+    background-color: #d87a4a;
     color: #ffffff;
     font-weight: bold;
 }
@@ -445,13 +522,18 @@
 
 .pinboard-cal-action-btn {
     padding: 5px 8px;
-    border-radius: 7px;
+    border-radius: 8px;
     font-size: 0.82em;
     font-weight: bold;
-    background-color: #332d28;
-    color: #e7dfd5;
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f6f4f0;
+}
+
+.pinboard-cal-action-btn:hover {
+    background-color: rgba(255, 255, 255, 0.18);
 }
 
 .pinboard-cal-clear-btn {
-    color: #e57373;
+    color: #ff8585;
 }

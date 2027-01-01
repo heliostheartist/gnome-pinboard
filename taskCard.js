@@ -71,7 +71,7 @@ export function buildTaskCard(ext, task, options = {}) {
             style_class: 'pinboard-task-grip',
         });
         head.add_child(dragGrip);
-        ext.setupActorDrag(dragGrip, activeDragTarget, onDragDrop);
+        ext.setupActorDrag(dragGrip, activeDragTarget, onDragDrop, null, card);
     }
 
     const mainCheck = new St.Button({
@@ -148,7 +148,7 @@ export function buildTaskCard(ext, task, options = {}) {
     };
 
     if (isPinned)
-        ext.setupActorDrag(titleBtn, activeDragTarget, onDragDrop, startInlineRename);
+        ext.setupActorDrag(titleBtn, activeDragTarget, onDragDrop, startInlineRename, card);
     else
         titleBtn.connect('clicked', () => startInlineRename());
     titleSlot.set_child(titleBtn);
