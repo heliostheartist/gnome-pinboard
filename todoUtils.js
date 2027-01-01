@@ -1,6 +1,7 @@
 import GLib from 'gi://GLib';
 
 export const WORKAREA_MARGIN = 16;
+export const SNAP_THRESHOLD = 8;
 
 // Kẹp tọa độ một khung (rộng w, cao h) cách mọi mép vùng làm việc tối thiểu margin (16px)
 export function clampRectToArea(area, w, h, stageX, stageY, margin = WORKAREA_MARGIN) {
@@ -12,6 +13,49 @@ export function clampRectToArea(area, w, h, stageX, stageY, margin = WORKAREA_MA
         Math.min(Math.max(stageX, minX), maxX),
         Math.min(Math.max(stageY, minY), maxY),
     ];
+}
+
+// Tự hút cạnh khung đang kéo (x, y, w, h) thẳng hàng với các món khác khi khoảng cách < 8px
+export function snapRectToOthers(x, y, w, h, otherRects, threshold = SNAP_THRESHOLD) {
+    let bestDx = threshold;
+    let snappedX = x;
+    let bestDy = threshold;
+    let snappedY = y;
+
+    for (const o of otherRects) {
+        if (!o || o.w <= 0 || o.h <= 0)
+            continue;
+
+        const xCandidates = [
+            o.x,             // trái trùng trái
+            o.x + o.w - w,   // phải trùng phải
+            o.x + o.w,       // trái chạm phải
+            o.x - w,         // phải chạm trái
+        ];
+        for (const candX of xCandidates) {
+            const dist = Math.abs(x - candX);
+            if (dist < bestDx) {
+                bestDx = dist;
+                snappedX = candX;
+            }
+        }
+
+        const yCandidates = [
+            o.y,             // trên trùng trên
+            o.y + o.h - h,   // dưới trùng dưới
+            o.y + o.h,       // trên chạm dưới
+            o.y - h,         // dưới chạm trên
+        ];
+        for (const candY of yCandidates) {
+            const dist = Math.abs(y - candY);
+            if (dist < bestDy) {
+                bestDy = dist;
+                snappedY = candY;
+            }
+        }
+    }
+
+    return [snappedX, snappedY];
 }
 
 // Kiểm tra chuỗi ngày "YYYY-MM-DD" có tồn tại thật trên lịch hay không

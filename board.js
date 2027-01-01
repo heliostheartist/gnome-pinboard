@@ -60,6 +60,10 @@ export class BoardManager {
         return this._items.length;
     }
 
+    getActors() {
+        return this._actors.values();
+    }
+
     _loadAndMount() {
         const seenIds = new Set();
         const rawList = loadJsonSafe(
@@ -531,7 +535,7 @@ export class BoardManager {
                     isDragging = true;
                     glassFrame.add_style_class_name('pinboard-image-glass-dragging');
                 }
-                const [nx, ny] = this._ext.clampToWorkArea(
+                const [nx, ny] = this._ext.dragPositionFor(
                     card, cardStartX + cx - startX, cardStartY + cy - startY);
                 card.set_position(nx, ny);
                 return Clutter.EVENT_STOP;
@@ -546,7 +550,7 @@ export class BoardManager {
                 this._releaseImageDrag();
 
                 if (wasDragging) {
-                    const [nx, ny] = this._ext.clampToWorkArea(
+                    const [nx, ny] = this._ext.dragPositionFor(
                         card, cardStartX + cx - startX, cardStartY + cy - startY);
                     card.set_position(nx, ny);
                     const monitor = Main.layoutManager.primaryMonitor;

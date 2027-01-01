@@ -17,6 +17,7 @@ import {
     parseTaskText,
     saveJsonSafe,
     serializeTodo,
+    snapRectToOthers,
     todayString,
 } from './todoUtils.js';
 
@@ -207,7 +208,7 @@ export default class PinboardExtension extends Extension {
                 if (!moved && Math.hypot(cx - startX, cy - startY) < 4)
                     return Clutter.EVENT_STOP;
                 moved = true;
-                const [nx, ny] = this.clampToWorkArea(
+                const [nx, ny] = this.dragPositionFor(
                     targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
                 targetActor.set_position(nx, ny);
                 return Clutter.EVENT_STOP;
@@ -219,7 +220,7 @@ export default class PinboardExtension extends Extension {
                 const wasMoved = moved;
                 this.releaseDrag();
                 if (wasMoved) {
-                    const [nx, ny] = this.clampToWorkArea(
+                    const [nx, ny] = this.dragPositionFor(
                         targetActor, actorStartX + cx - startX, actorStartY + cy - startY);
                     targetActor.set_position(nx, ny);
                     onDrop?.(nx, ny);
@@ -277,6 +278,41 @@ export default class PinboardExtension extends Extension {
         this._render();
     }
 
+    getActorSize(actor) {
+        const [, natW] = actor.get_preferred_width(-1);
+        const [, natH] = actor.get_preferred_height(natW);
+        return [natW || actor.width, natH || actor.height];
+    }
+
+    _getOtherBoardRects(excludeActor) {
+        const rects = [];
+        const collect = actor => {
+            if (!actor || actor === excludeActor || !actor.visible)
+                return;
+            const [w, h] = this.getActorSize(actor);
+            rects.push({x: actor.x, y: actor.y, w, h});
+        };
+
+        collect(this._box);
+        if (this._pinnedActors) {
+            for (const wrapper of this._pinnedActors.values())
+                collect(wrapper);
+        }
+        if (this._board) {
+            for (const actor of this._board.getActors())
+                collect(actor);
+        }
+        return rects;
+    }
+
+    // Vừa tự hút cạnh < 8px với các món khác vừa kẹp lề 16px của vùng làm việc
+    dragPositionFor(actor, rawStageX, rawStageY) {
+        const [w, h] = this.getActorSize(actor);
+        const others = this._getOtherBoardRects(actor);
+        const [sx, sy] = snapRectToOthers(rawStageX, rawStageY, w, h, others);
+        return this.clampToWorkArea(actor, sx, sy);
+    }
+
     clampToWorkArea(actor, stageX, stageY) {
         const idx = Main.layoutManager.primaryIndex;
         const monitor = Main.layoutManager.primaryMonitor;
@@ -284,10 +320,7 @@ export default class PinboardExtension extends Extension {
             return [stageX, stageY];
 
         const area = Main.layoutManager.getWorkAreaForMonitor(idx) ?? monitor;
-        const [, natW] = actor.get_preferred_width(-1);
-        const [, natH] = actor.get_preferred_height(natW);
-        const w = natW || actor.width;
-        const h = natH || actor.height;
+        const [w, h] = this.getActorSize(actor);
 
         return clampRectToArea(area, w, h, stageX, stageY);
     }
