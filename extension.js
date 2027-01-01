@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -684,7 +685,9 @@ export default class PinboardExtension extends Extension {
         if (this._grab && this._modalActor !== actor)
             this.releaseKeyboard();
         if (!this._grab) {
-            this._grab = Main.pushModal(actor);
+            this._grab = Main.pushModal(actor, {
+                actionMode: Shell.ActionMode.POPUP,
+            });
             this._modalActor = actor;
         }
         this._modalFocus = focusTarget;

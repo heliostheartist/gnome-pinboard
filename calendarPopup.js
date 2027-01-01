@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -225,7 +226,9 @@ export class CalendarPopup {
         renderMonth();
         placePopup();
 
-        this._grab = Main.pushModal(overlay);
+        this._grab = Main.pushModal(overlay, {
+            actionMode: Shell.ActionMode.POPUP,
+        });
     }
 
     close() {
