@@ -122,3 +122,9 @@ Extension được viết riêng cho **GNOME Shell 46** trên **Ubuntu 24.04 (Wa
 ### Lưu ý đã biết
 - Khi đang gõ chữ hoặc mở lịch chọn ngày, extension giữ modal bàn phím và chuột; nhấn `Enter` (trong ô đơn dòng) hoặc `Esc` để trả lại bàn phím cho desktop.
 - Trên Wayland, phiên GNOME Shell thật chỉ nạp mã nguồn `.js` mới sau khi **Log Out -> Log In** lại.
+
+---
+
+## Giấy phép
+
+Phát hành theo giấy phép **MIT** — xem chi tiết trong [LICENSE.md](./LICENSE.md).
