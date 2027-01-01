@@ -191,7 +191,7 @@ export class CalendarPopup {
 
         overlay.connect('button-press-event', (_actor, event) => {
             const src = event.get_source();
-            if (src !== calBox && !calBox.contains(src)) {
+            if (!src || (src !== calBox && !calBox.contains(src))) {
                 this.close();
                 return Clutter.EVENT_STOP;
             }
@@ -234,3 +234,4 @@ export class CalendarPopup {
         this.close();
     }
 }
+

@@ -371,6 +371,7 @@ export class BoardManager {
             style_class: 'pinboard-image-glass',
             x_expand: true,
             y_expand: true,
+            reactive: true,
             child: contentBin,
         });
 
@@ -477,8 +478,8 @@ export class BoardManager {
         card.connect('leave-event', (_actor, event) => {
             const related = event.get_related();
             const grabActor = global.stage.get_grab_actor();
-            if ((related && card.contains(related)) ||
-                (grabActor && card.contains(grabActor)))
+            if ((related && (related === card || card.contains(related))) ||
+                (grabActor && (grabActor === card || card.contains(grabActor))))
                 return Clutter.EVENT_PROPAGATE;
             setHovered(false);
             return Clutter.EVENT_PROPAGATE;
@@ -502,11 +503,8 @@ export class BoardManager {
         let cardStartY = 0;
         let isDragging = false;
 
-        card.connect('button-press-event', (_actor, event) => {
+        glassFrame.connect('button-press-event', (_actor, event) => {
             if (event.get_button() !== Clutter.BUTTON_PRIMARY || this._imageDragGrab)
-                return Clutter.EVENT_PROPAGATE;
-            const src = event.get_source();
-            if (src === controlsBar || controlsBar.contains(src))
                 return Clutter.EVENT_PROPAGATE;
 
             this._ext.releaseKeyboard();
@@ -515,11 +513,11 @@ export class BoardManager {
             cardStartX = card.x;
             cardStartY = card.y;
             isDragging = false;
-            this._imageDragGrab = global.stage.grab(card);
+            this._imageDragGrab = global.stage.grab(glassFrame);
             return Clutter.EVENT_STOP;
         });
 
-        card.connect('event', (_actor, event) => {
+        glassFrame.connect('event', (_actor, event) => {
             if (!this._imageDragGrab)
                 return Clutter.EVENT_PROPAGATE;
 
