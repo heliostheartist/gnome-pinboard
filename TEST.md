@@ -48,8 +48,19 @@ dbus-run-session -- gnome-shell --nested --wayland
 ## 3a. Tờ note
 - [ ] **Tạo note 220px, nhiều dòng, 3 màu**: Bấm **+ Note** -> tạo tờ note rộng 220px; bấm vào gõ tiếng Việt nhiều dòng (`Enter` xuống dòng, `Esc` lưu và trả bàn phím); bấm `●` đổi qua 3 màu vàng/hồng/xanh; kéo bằng thanh `⠿ Note`; bấm `✕` xóa (có hoàn tác).
 
-## 3b. Ảnh
-- [ ] **Chọn ảnh qua `zenity`, 3 cỡ giữ tỉ lệ**: Bấm **+ Ảnh** -> trả grab và mở `zenity --file-selection` bất đồng bộ; chọn ảnh `png`/`jpg`/`webp` -> chép vào `~/.local/share/pinboard/images/`, hiển thị đúng tỉ lệ; bấm nút cỡ đổi qua `160`/`280`/`420`px; bấm `✕` gỡ thẻ và xóa luôn file trong `images/`.
+## 3b. Ảnh (Khung kính Glass)
+- [ ] **Chọn ảnh qua `zenity` & khung kính không tiêu đề**:
+  - Bấm **+ Ảnh** -> trả grab và mở `zenity --file-selection` bất đồng bộ; chọn ảnh `png`/`jpg`/`webp` -> ảnh được chép vào `~/.local/share/pinboard/images/` và hiện trên màn hình đúng tỉ lệ gốc.
+  - Khung ảnh không có thanh tiêu đề `⠿ Ảnh`, chỉ gồm viền kính mờ dày đúng `6px` bao quanh ảnh (nền trắng mờ ~10%, viền 1px có cạnh trên sáng hơn, góc ngoài bo `18px`, bốn góc ảnh bên trong được cắt bo tròn thật `12px`, đổ bóng mềm).
+- [ ] **Hiệu ứng rê chuột (hover) & hai nút viên tròn 150ms**:
+  - Khi không rê chuột: trên ảnh hoàn toàn sạch, không thấy nút bấm.
+  - Rê chuột vào khung ảnh -> viền kính sáng lên nhẹ, hai nút viên tròn tối mờ (`⤢` đổi cỡ và `✕` xóa) hiện mượt trong `150ms` đè ở góc trên phải ảnh; đưa chuột ra ngoài -> hai nút ẩn mượt trong `150ms`, viền dịu lại. Suốt quá trình ẩn/hiện nút, kích thước khung ảnh không hề xê dịch.
+- [ ] **Kéo thả trực tiếp trên ảnh (ngưỡng 5px) & bóng đậm khi kéo**:
+  - Nhấn giữ chuột vào ảnh và nhích nhẹ dưới `5px` rồi thả -> ảnh đứng yên, không bị tính là kéo.
+  - Giữ chuột vào ảnh và kéo từ `5px` trở lên -> bóng đổ dưới khung đậm lên rõ rệt trong lúc kéo, khung di chuyển mượt (kẹp trong vùng làm việc màn hình chính); thả chuột ra -> bóng trở về mức mềm bình thường và lưu tọa độ mới vào `board.json`.
+- [ ] **Đổi 3 cỡ & gỡ ảnh**:
+  - Bấm nút tròn `⤢` -> chiều rộng ảnh đổi lần lượt qua `160` -> `280` -> `420`px (giữ nguyên tỉ lệ và bo góc `12px`).
+  - Bấm nút tròn `✕` -> gỡ khung ảnh khỏi bảng và xóa luôn file bản sao tương ứng trong `~/.local/share/pinboard/images/`.
 
 ## 3c. Lưu và thứ tự lớp
 - [ ] **Món vừa chạm nằm trên cùng & dưới cửa sổ**: Đặt chồng một phần hộp Todo, thẻ Task tách rời `📌`, tờ Note và thẻ Ảnh -> chạm vào món nào thì món đó nổi lên trên cùng; mở cửa sổ ứng dụng bất kỳ đè qua thì mọi món của Pinboard đều nằm dưới cửa sổ.

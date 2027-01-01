@@ -51,6 +51,7 @@ export class BoardManager {
         this._pickingImage = false;
         this._cancellable = new Gio.Cancellable();
         this._activeProc = null;
+        this._imageDragGrab = null;
 
         this._loadAndMount();
     }
@@ -141,6 +142,7 @@ export class BoardManager {
         if (this._pickingImage)
             return;
 
+        this._releaseImageDrag();
         this._ext.releaseDrag();
         this._ext.releaseKeyboard();
 
@@ -345,40 +347,64 @@ export class BoardManager {
         return box;
     }
 
+    _releaseImageDrag() {
+        if (!this._imageDragGrab)
+            return;
+        this._imageDragGrab.dismiss();
+        this._imageDragGrab = null;
+    }
+
     _mountImageActor(item) {
-        const box = new St.BoxLayout({
+        const card = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
             style_class: 'pinboard-image-card',
-            vertical: true,
             reactive: true,
         });
-        this._attachRaiseOnTouch(box, item);
+        this._attachRaiseOnTouch(card, item);
 
-        const topBar = new St.BoxLayout({style_class: 'pinboard-item-bar'});
-        const grip = new St.Label({
-            text: '⠿ Ảnh',
-            x_expand: true,
+        // Lớp 1: khung kính mờ 6px (1px viền + 5px đệm) bo ngoài 18px + bóng đổ mềm
+        const contentBin = new St.Bin({
+            x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
-            reactive: true,
-            style_class: 'pinboard-item-grip',
+        });
+        const glassFrame = new St.Bin({
+            style_class: 'pinboard-image-glass',
+            x_expand: true,
+            y_expand: true,
+            child: contentBin,
+        });
+
+        // Lớp 2: ánh sáng phản chiếu làm cạnh trên của viền kính sáng hơn
+        const topShine = new St.Widget({
+            style_class: 'pinboard-image-shine',
+            x_expand: true,
+            y_expand: true,
+            reactive: false,
+        });
+
+        // Lớp 3: hai nút viên tròn tối mờ đè góc trên phải, ẩn/hiện mượt 150ms
+        const controlsBar = new St.BoxLayout({
+            style_class: 'pinboard-image-controls',
+            x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.START,
+            opacity: 0,
         });
         const sizeBtn = new St.Button({
-            label: `${item.size}`,
-            style_class: 'pinboard-mini-btn',
+            label: '⤢',
+            style_class: 'pinboard-image-ctrl-btn',
         });
         const closeBtn = new St.Button({
             label: '✕',
-            style_class: 'pinboard-mini-btn',
+            style_class: 'pinboard-image-ctrl-btn',
         });
-        topBar.add_child(grip);
-        topBar.add_child(sizeBtn);
-        topBar.add_child(closeBtn);
+        controlsBar.add_child(sizeBtn);
+        controlsBar.add_child(closeBtn);
 
-        const contentBin = new St.Bin({x_align: Clutter.ActorAlign.CENTER});
-        box.add_child(topBar);
-        box.add_child(contentBin);
+        card.add_child(glassFrame);
+        card.add_child(topShine);
+        card.add_child(controlsBar);
 
         const applyImageSize = () => {
-            sizeBtn.label = `${item.size}`;
             const imgPath = GLib.build_filenamev([this._imagesDir, item.file]);
             let fmt = null;
             let origW = 0;
@@ -405,6 +431,7 @@ export class BoardManager {
             const h = Math.max(1, Math.round((w * origH) / origW));
             const uri = GLib.filename_to_uri(imgPath, null);
             const pic = new St.Widget({style_class: 'pinboard-image-pic'});
+            // St prerender qua Cairo sẽ cắt thật ảnh theo border-radius: 12px
             pic.set_style(
                 `width: ${w}px; height: ${h}px; ` +
                 `background-image: url("${uri}"); ` +
@@ -416,28 +443,131 @@ export class BoardManager {
 
         applyImageSize();
 
+        let hovered = false;
+        const setHovered = next => {
+            if (hovered === next)
+                return;
+            hovered = next;
+            if (hovered) {
+                glassFrame.add_style_class_name('pinboard-image-glass-hover');
+                topShine.add_style_class_name('pinboard-image-shine-hover');
+            } else {
+                glassFrame.remove_style_class_name('pinboard-image-glass-hover');
+                topShine.remove_style_class_name('pinboard-image-shine-hover');
+            }
+            controlsBar.remove_all_transitions();
+            controlsBar.ease({
+                opacity: hovered ? 255 : 0,
+                duration: 150,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+        };
+
+        const syncHoverWithPointer = () => {
+            const [px, py] = global.get_pointer();
+            const [ax, ay] = card.get_transformed_position();
+            const [aw, ah] = card.get_transformed_size();
+            setHovered(px >= ax && px <= ax + aw && py >= ay && py <= ay + ah);
+        };
+
+        card.connect('enter-event', () => {
+            setHovered(true);
+            return Clutter.EVENT_PROPAGATE;
+        });
+        card.connect('leave-event', (_actor, event) => {
+            const related = event.get_related();
+            const grabActor = global.stage.get_grab_actor();
+            if ((related && card.contains(related)) ||
+                (grabActor && card.contains(grabActor)))
+                return Clutter.EVENT_PROPAGATE;
+            setHovered(false);
+            return Clutter.EVENT_PROPAGATE;
+        });
+
         sizeBtn.connect('clicked', () => {
             const curIdx = IMAGE_SIZES.indexOf(item.size);
             item.size = IMAGE_SIZES[(curIdx + 1) % IMAGE_SIZES.length];
             applyImageSize();
-            this._placeActor(box, item, false);
+            this._placeActor(card, item, false);
             this.save();
+            syncHoverWithPointer();
         });
 
         closeBtn.connect('clicked', () => this._removeImage(item));
 
-        this._ext.setupActorDrag(grip, box, (nx, ny) => {
-            const monitor = Main.layoutManager.primaryMonitor;
-            if (monitor) {
-                item.x = Math.round(nx - monitor.x);
-                item.y = Math.round(ny - monitor.y);
-                this.save();
-            }
+        // Kéo thả trực tiếp bằng cách giữ vào ảnh (di chuyển < 5px không tính là kéo)
+        let startX = 0;
+        let startY = 0;
+        let cardStartX = 0;
+        let cardStartY = 0;
+        let isDragging = false;
+
+        card.connect('button-press-event', (_actor, event) => {
+            if (event.get_button() !== Clutter.BUTTON_PRIMARY || this._imageDragGrab)
+                return Clutter.EVENT_PROPAGATE;
+            const src = event.get_source();
+            if (src === controlsBar || controlsBar.contains(src))
+                return Clutter.EVENT_PROPAGATE;
+
+            this._ext.releaseKeyboard();
+            this._ext.releaseDrag();
+            [startX, startY] = event.get_coords();
+            cardStartX = card.x;
+            cardStartY = card.y;
+            isDragging = false;
+            this._imageDragGrab = global.stage.grab(card);
+            return Clutter.EVENT_STOP;
         });
 
-        Main.layoutManager._backgroundGroup.add_child(box);
-        this._actors.set(item.id, box);
-        return box;
+        card.connect('event', (_actor, event) => {
+            if (!this._imageDragGrab)
+                return Clutter.EVENT_PROPAGATE;
+
+            const type = event.type();
+            if (type === Clutter.EventType.MOTION) {
+                const [cx, cy] = event.get_coords();
+                if (!isDragging && Math.hypot(cx - startX, cy - startY) < 5)
+                    return Clutter.EVENT_STOP;
+
+                if (!isDragging) {
+                    isDragging = true;
+                    glassFrame.add_style_class_name('pinboard-image-glass-dragging');
+                }
+                const [nx, ny] = this._ext.clampToWorkArea(
+                    card, cardStartX + cx - startX, cardStartY + cy - startY);
+                card.set_position(nx, ny);
+                return Clutter.EVENT_STOP;
+            }
+
+            if (type === Clutter.EventType.BUTTON_RELEASE &&
+                event.get_button() === Clutter.BUTTON_PRIMARY) {
+                const [cx, cy] = event.get_coords();
+                const wasDragging = isDragging;
+                isDragging = false;
+                glassFrame.remove_style_class_name('pinboard-image-glass-dragging');
+                this._releaseImageDrag();
+
+                if (wasDragging) {
+                    const [nx, ny] = this._ext.clampToWorkArea(
+                        card, cardStartX + cx - startX, cardStartY + cy - startY);
+                    card.set_position(nx, ny);
+                    const monitor = Main.layoutManager.primaryMonitor;
+                    if (monitor) {
+                        item.x = Math.round(nx - monitor.x);
+                        item.y = Math.round(ny - monitor.y);
+                        this.save();
+                    }
+                }
+                syncHoverWithPointer();
+                return Clutter.EVENT_STOP;
+            }
+
+            return Clutter.EVENT_PROPAGATE;
+        });
+
+        Main.layoutManager._backgroundGroup.add_child(card);
+        this._actors.set(item.id, card);
+        return card;
     }
 
     _removeNote(item) {
@@ -527,6 +657,7 @@ export class BoardManager {
     }
 
     destroy() {
+        this._releaseImageDrag();
         this._cancellable.cancel();
         if (this._activeProc) {
             this._activeProc.force_exit();

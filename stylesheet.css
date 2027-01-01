@@ -302,33 +302,67 @@
     color: #666666;
 }
 
-/* Thẻ ảnh ghim */
-.pinboard-image-card {
-    padding: 8px;
-    spacing: 6px;
-    border-radius: 10px;
-    background-color: #24201d;
-    border: 1px solid #3a342f;
-    color: #e7dfd5;
+/* Khung ảnh phong cách kính (glass) bằng CSS gốc của St */
+/* 1px border + 5px padding = đúng 6px viền kính đồng tâm (18px - 6px = 12px) */
+.pinboard-image-glass {
+    padding: 5px;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 8px 22px 0 rgba(0, 0, 0, 0.30);
+    transition-duration: 150ms;
 }
 
-.pinboard-image-card .pinboard-item-grip {
-    color: #cfc6ba;
+.pinboard-image-glass-hover {
+    border: 1px solid rgba(255, 255, 255, 0.32);
 }
 
-.pinboard-image-card .pinboard-mini-btn {
-    background-color: #332d28;
-    color: #e7dfd5;
+.pinboard-image-glass-dragging {
+    box-shadow: 0 14px 32px 0 rgba(0, 0, 0, 0.54);
+}
+
+/* Lớp viền sáng ở cạnh trên (vì St chỉ vẽ 1 màu border chung khi có border-radius) */
+.pinboard-image-shine {
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.32);
+    transition-duration: 150ms;
+}
+
+.pinboard-image-shine-hover {
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.46);
 }
 
 .pinboard-image-pic {
-    border-radius: 6px;
+    border-radius: 12px;
+}
+
+.pinboard-image-controls {
+    margin: 12px;
+    spacing: 5px;
+}
+
+.pinboard-image-ctrl-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 999px;
+    background-color: rgba(16, 16, 20, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.82em;
+    font-weight: bold;
+    transition-duration: 150ms;
+}
+
+.pinboard-image-ctrl-btn:hover {
+    background-color: rgba(24, 24, 30, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.34);
 }
 
 .pinboard-image-missing {
-    padding: 12px;
-    border-radius: 6px;
-    background-color: #3a2424;
+    padding: 14px;
+    border-radius: 12px;
+    background-color: rgba(58, 36, 36, 0.85);
     color: #f08a8a;
 }
 
