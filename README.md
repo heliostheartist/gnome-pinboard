@@ -1,130 +1,130 @@
 # Pinboard (`pinboard@helios.local`)
 
-Bảng ghim cá nhân nằm trực tiếp trên màn hình nền GNOME: **mở máy là thấy ngay**, luôn nằm dưới mọi cửa sổ ứng dụng, không cần mở app riêng hay trình duyệt. Hoạt động hoàn toàn cục bộ (offline), không dùng thư viện ngoài hay kết nối mạng.
+A personal desktop pinboard extension for **GNOME Shell 46** (Wayland) — always visible right on your wallpaper, sitting unobtrusively beneath every application window, with no standalone app or browser tab required. Built completely offline with native GNOME Shell APIs and zero external dependencies.
 
 ---
 
-## Tính năng chính
+## Features
 
-- **Quản lý công việc 2 cấp (Task chính & Sub-task)**:
-  - Mỗi **Task chính** có ô đánh dấu hoàn thành, tiêu đề bấm vào để đổi tên trực tiếp, thanh tiến độ tự động tính theo tỉ lệ sub-task đã xong và danh sách **sub-task** bên trong.
-  - Danh sách trong hộp Todo cao quá `400px` sẽ tự động cuộn mượt (`St.ScrollView`).
-  - Xóa Task chính, sub-task hoặc tờ ghi chú đều có nút **Hoàn tác** hiển thị trong `5 giây`.
-- **Tách thẻ Task rời lên mặt bảng**:
-  - Bấm nút icon **ghim** trên bất kỳ Task chính nào để tách thành một thẻ độc lập kéo thả tự do trên desktop; bấm lại để thu thẻ về hộp Todo.
-- **Lịch tháng mini chọn hạn chót**:
-  - Bấm trực tiếp vào `CHỌN NGÀY` (hoặc nhãn ngày `DD/MM`) để mở popup lịch tháng ngay tại chỗ (chuyển tháng `‹`/`›`, chọn nhanh **Hôm nay**, **Xóa hạn**). Ngoài ra vẫn hỗ trợ gõ tắt `@YYYY-MM-DD` khi nhập việc.
-  - Nhãn hạn chót tự tô **màu cam** nếu đến hạn hôm nay, **màu đỏ** nếu quá hạn, tắt màu khi việc đã xong và tự cập nhật khi bước sang ngày mới.
-- **Tờ ghi chú (Sticky Note)**:
-  - Tạo nhanh từ nút `+ Note`, rộng `220px`, hỗ trợ gõ tiếng Việt nhiều dòng (`Enter` xuống dòng, `Esc` lưu và trả bàn phím), đổi qua 3 màu giấy (vàng, hồng, xanh) bằng một nút.
-- **Ghim ảnh khung kính (Glass Frame)**:
-  - Nút `+ Ảnh` mở hộp thoại chọn file qua `zenity` bất đồng bộ (`png`, `jpg`, `webp`), tự chép bản riêng vào thư mục dữ liệu và giữ nguyên tỉ lệ ảnh qua 3 cỡ rộng (`160px`, `280px`, `420px`).
-  - Khung kính mỏng `6px` không thanh tiêu đề, 4 góc ảnh cắt bo tròn `12px`, hai nút tròn đổi cỡ (`⤢`) và gỡ ảnh (`✕`) tự ẩn/hiện mượt trong `150ms` khi rê chuột vào khung mà không làm xê dịch kích thước.
-- **Bố cục thông minh & đồng bộ giao diện kính**:
-  - Hộp Todo, thẻ Task rời và khung Ảnh dùng chung ngôn ngữ thiết kế kính mờ (bo ngoài `18px`, viền sáng cạnh trên, sáng viền khi rê chuột, tăng bóng đổ khi kéo) với nền kính tối mờ giúp chữ luôn rõ trên cả hình nền sáng lẫn tối.
-  - Mọi món luôn giữ khoảng cách tối thiểu `16px` tới mép vùng làm việc (không đè thanh Top Bar hay Dock), **tự hút thẳng hàng** khi kéo cạnh lại gần món khác dưới `8px`, và tự đưa món vừa chạm lên lớp trên cùng.
+- **Two-Level Task Management (Main Tasks & Sub-tasks)**:
+  - Each **Main Task** card features a completion checkbox, click-to-edit inline title, an automatic progress bar tracking completed sub-tasks, and an inline sub-task list.
+  - The task list automatically scrolls via `St.ScrollView` once its height exceeds `400px`.
+  - Deleting a main task, sub-task, or sticky note reveals a **5-second Undo** (`Hoàn tác`) button.
+- **Detachable Floating Task Cards**:
+  - Click the **pin** icon on any main task to detach it out of the Todo box into an independent, freely draggable card on the desktop; click the pin icon again to dock it back into the Todo box.
+- **Inline Mini Month Calendar**:
+  - Click `CHỌN NGÀY` (or an existing `DD/MM` badge) to pop up a lightweight month calendar right next to the task (month navigation `‹`/`›`, quick **Today** / **Clear due date** actions). Typing `@YYYY-MM-DD` inline is also supported.
+  - Deadlines automatically highlight in **orange** when due today and **red** when overdue, mute when completed, and refresh automatically across midnight.
+- **Multi-line Sticky Notes**:
+  - Add notes (`220px` wide) from the `+ Note` button, type multi-line text with full IME support (`Enter` inserts a newline, `Esc` saves and releases keyboard focus), and cycle through 3 pastel paper colors (yellow, pink, blue).
+- **Frameless Glass Photo Pins**:
+  - Click `+ Ảnh` to select `.png`, `.jpg`, or `.webp` images asynchronously via `zenity`. Selected images are copied into local app data and preserve their original aspect ratio across 3 preset widths (`160px`, `280px`, `420px`).
+  - Styled as a `6px` borderless glass frame with true `12px` rounded photo corners and floating circular resize (`⤢`) and remove (`✕`) controls that fade in/out smoothly over `150ms` on hover without shifting layout dimensions.
+- **Smart Spatial Layout & Unified Glass UI**:
+  - Smoked-glass styling (`18px` outer radius, specular top-edge highlight, hover border glow, deeper elevation shadow while dragging) ensures crisp, high-contrast text readability over both bright and dark wallpapers.
+  - Every item maintains a minimum `16px` margin from all work-area edges (never overlapping the Top Bar or Dock), **magnetically snaps into alignment** when dragged within `8px` of another item's edges, and automatically rises above sibling pinboard items when touched.
 
 ---
 
-## Cách xây dựng & Kiến trúc
+## Architecture & How It Is Built
 
-Extension được viết riêng cho **GNOME Shell 46** trên **Ubuntu 24.04 (Wayland)** bằng **GJS (ES Modules)**, chỉ sử dụng các thư viện gốc của GNOME (`St`, `Clutter`, `GLib`, `Gio`, `GdkPixbuf`, `Pango`) — không nhúng Electron hay GTK vào tiến trình Shell.
+Pinboard targets **GNOME Shell 46** on **Ubuntu 24.04 (Wayland)** using modern **GJS ES Modules** and native GNOME libraries (`St`, `Clutter`, `GLib`, `Gio`, `GdkPixbuf`, `Pango`) — without Electron, in-process GTK widgets, third-party packages, or network access.
 
-### Các cơ chế kỹ thuật chính
-1. **Hiển thị dưới mọi cửa sổ**: Toàn bộ widget (hộp Todo, thẻ Task tách rời, tờ Note, khung Ảnh, lịch mini) được gắn trực tiếp vào `Main.layoutManager._backgroundGroup`, nằm trên lớp hình nền nhưng dưới toàn bộ cửa sổ ứng dụng.
-2. **Quản lý bàn phím & kéo thả trên Wayland**:
-   - Do actor trong `_backgroundGroup` không tự nhận tiêu điểm bàn phím như cửa sổ thường, khi người dùng bấm vào ô nhập hoặc mở lịch mini, extension dùng `Main.pushModal` / `Main.popModal` để nhận phím (hỗ trợ đầy đủ bộ gõ tiếng Việt IBus) và luôn trả grab khi nhấn `Enter`, `Esc` hoặc bấm ra ngoài.
-   - Kéo thả mượt bằng `global.stage.grab` kèm ngưỡng chống rung chuột, tính toán giới hạn vùng làm việc qua `Main.layoutManager.getWorkAreaForMonitor` và tự động đặt lại khi đổi màn hình hoặc cấu hình Dock (`monitors-changed`, `workareas-changed`).
-3. **Hiệu ứng kính & bo góc ảnh bằng `St` thuần**:
-   - Tận dụng nhánh prerender bằng Cairo của `St` (`background-image` kết hợp `border-radius` trên `St.Widget`) để cắt bo tròn thật 4 góc ảnh mà không bị lộ góc vuông.
-   - Kết hợp `background-gradient-direction: vertical`, `box-shadow` ngoài và lớp phủ `inset 0 1px 0 0` để tái tạo ánh sáng cạnh kính mà không cần `backdrop-filter`.
-4. **Chọn file bất đồng bộ & an toàn dữ liệu**:
-   - Hộp thoại chọn ảnh chạy tách biệt qua `Gio.Subprocess` (`zenity --file-selection`), trả toàn bộ grab trước khi mở để không khóa thao tác desktop.
-   - Mọi thay đổi được ghi ngay ra JSON. Khi phát hiện file JSON hỏng hoặc sai lược đồ, extension không crash mà tự đổi tên file lỗi sang `.bak` để giữ lại dữ liệu gốc.
-   - Toàn bộ actor, signal, timer, subprocess và modal/pointer grab tạo trong `enable()` đều được thu hồi sạch trong `disable()`.
+### Key Technical Decisions
+1. **Desktop-Layer Placement**: All pinboard actors (Todo box, detached Task cards, Sticky Notes, Glass Photos, and the Calendar popup) are mounted inside `Main.layoutManager._backgroundGroup`, keeping them above the desktop wallpaper while remaining strictly underneath all normal application windows.
+2. **Wayland Modal Keyboard & Pointer Grabs**:
+   - Because background-group actors do not receive window focus automatically, text editing and calendar popups acquire focus cleanly via `Main.pushModal` / `Main.popModal` (compatible with IBus input methods) and guarantee focus release on `Enter`, `Esc`, or outside clicks.
+   - Dragging uses `global.stage.grab` with movement thresholds, clamped to `Main.layoutManager.getWorkAreaForMonitor` and dynamically repositioned on `monitors-changed` and `workareas-changed`.
+3. **Native `St` Glass & True Rounded Image Clipping**:
+   - Photo widgets combine `St.Widget` CSS `background-image` with `border-radius: 12px`, triggering `StThemeNode`'s Cairo prerendering path (`cairo_clip`) so image corners are genuinely anti-aliased and clipped without rectangular texture bleed.
+   - Vertical translucent gradients, outer `box-shadow`, and an overlaid `inset 0 1px 0 0` highlight layer create a glass rim without relying on unsupported web CSS properties like `backdrop-filter`.
+4. **Non-Blocking File Picker & Resilient Local Persistence**:
+   - File selection spawns `zenity --file-selection` asynchronously via `Gio.Subprocess` after releasing all active grabs so the desktop never freezes.
+   - Changes are persisted immediately to JSON. If any JSON file is malformed or corrupted, Pinboard backs it up to `.bak` and falls back safely instead of crashing GNOME Shell.
+   - Every actor, signal connection, timer, subprocess, and grab created in `enable()` is torn down cleanly in `disable()`.
 
-### Cấu trúc thư mục
-| Tệp / Thư mục | Vai trò |
+### Repository Structure
+| File / Directory | Purpose |
 |---|---|
-| `metadata.json` | Khai báo tên, UUID (`pinboard@helios.local`) và phiên bản GNOME Shell (`46`) |
-| `extension.js` | Vòng đời `enable()` / `disable()`, hộp Todo chính, thẻ Task rời, kéo thả, hút cạnh & quản lý modal grab |
-| `taskCard.js` | Module vẽ thẻ dùng chung cho cả Task nằm trong hộp Todo lẫn Task tách rời trên màn hình |
-| `calendarPopup.js` | Popup lịch tháng mini chọn/xóa hạn chót ngay trên mặt bảng |
-| `board.js` | Quản lý tờ Note 3 màu, ghim ảnh kính qua `zenity`, lưu `board.json` và thứ tự chồng lớp |
-| `todoUtils.js` | Các hàm thuần: đọc/ghi JSON an toàn (`.bak`), kiểm tra lịch, chuẩn hóa dữ liệu, kẹp lề `16px` & hút cạnh `8px` |
-| `stylesheet.css` | Toàn bộ giao diện kính cho Todo/Task/Ảnh/Lịch và giao diện giấy dán cho Note |
-| `icons/` | Bộ icon vector SVG (`pin-symbolic.svg`, `pin-active-symbolic.svg`) cho nút tách/gắn thẻ |
-| `TEST.md` | Danh mục kịch bản kiểm tra giao diện bằng tay |
-| `AGENTS.md` | Đặc tả kỹ thuật và ràng buộc thiết kế của dự án |
+| `metadata.json` | Extension metadata, UUID (`pinboard@helios.local`), and supported GNOME Shell version (`46`) |
+| `extension.js` | Extension lifecycle (`enable()` / `disable()`), main Todo box, detached Task wrappers, drag/snap engine, and modal grab manager |
+| `taskCard.js` | Shared renderer for Main Task + Sub-task cards (used both inside the Todo box and when detached onto the desktop) |
+| `calendarPopup.js` | Inline mini month calendar popup for picking or clearing due dates |
+| `board.js` | Sticky Notes, `zenity` image import, glass photo cards, `board.json` persistence, and z-order stacking |
+| `todoUtils.js` | Pure utilities: safe JSON I/O with `.bak` backup, calendar grid math, data normalization, `16px` work-area clamping, and `8px` edge snapping |
+| `stylesheet.css` | Smoked-glass styling for Todo/Task/Photo/Calendar cards and pastel paper themes for Sticky Notes |
+| `icons/` | Custom symbolic SVG pushpin icons (`pin-symbolic.svg`, `pin-active-symbolic.svg`) |
+| `TEST.md` | Manual verification checklist for each feature milestone |
+| `AGENTS.md` | Project specification and engineering constraints |
 
-### Lưu trữ dữ liệu (`~/.local/share/pinboard/`)
-- `todos.json`: danh sách các Task chính dạng `[{text, done, due?, subtasks?: [{text, done, due?}], pinned?: {x, y}}]` (tương thích ngược với định dạng phẳng của các phiên bản đầu).
-- `settings.json`: vị trí hộp Todo và thứ tự lớp `{x, y, z?}`.
-- `board.json`: danh sách tờ Note và khung Ảnh dạng `[{id, type: "note"|"image", x, y, color?, text?, file?, size?}]`.
-- `images/`: lưu bản sao các ảnh đã ghim lên bảng.
+### Local Data Storage (`~/.local/share/pinboard/`)
+- `todos.json`: Array of main tasks `[{text, done, due?, subtasks?: [{text, done, due?}], pinned?: {x, y}}]` (backward-compatible with flat todo lists from earlier versions).
+- `settings.json`: Todo box position and relative stacking index `{x, y, z?}`.
+- `board.json`: Sticky notes and pinned images `[{id, type: "note"|"image", x, y, color?, text?, file?, size?}]`.
+- `images/`: Local copies of pinned `.png`, `.jpg`, and `.webp` files.
 
 ---
 
-## Cài đặt
+## Installation
 
-### Yêu cầu
-- Ubuntu 24.04 / bản phân phối Linux dùng **GNOME Shell 46** (Wayland).
-- Gói `zenity` (thường có sẵn trên Ubuntu Desktop; dùng để mở hộp thoại chọn ảnh):
+### Prerequisites
+- Ubuntu 24.04 or any Linux distribution running **GNOME Shell 46** (Wayland).
+- `zenity` installed (pre-installed on Ubuntu Desktop; used for the image file chooser):
   ```bash
   which zenity
   ```
 
-### Các bước cài đặt
-1. Chép hoặc clone trực tiếp repo vào thư mục extension của GNOME (hoặc tạo symlink):
+### Setup Steps
+1. Clone this repository directly into your GNOME Shell extensions folder (or symlink your working directory):
    ```bash
-   git clone <url-repo-cua-ban> ~/.local/share/gnome-shell/extensions/pinboard@helios.local
+   git clone <your-repo-url> ~/.local/share/gnome-shell/extensions/pinboard@helios.local
    ```
-   *(Nếu bạn để mã nguồn ở `~/pinboard` thì tạo symlink: `ln -s ~/pinboard ~/.local/share/gnome-shell/extensions/pinboard@helios.local`)*
+   *(Alternatively, if cloned to `~/pinboard`: `ln -s ~/pinboard ~/.local/share/gnome-shell/extensions/pinboard@helios.local`)*
 
-2. Tắt extension icon màn hình nền **DING** của Ubuntu (vì lớp cửa sổ trong suốt của DING đè lên hình nền và chặn sự kiện chuột của desktop widget):
+2. Disable Ubuntu's **Desktop Icons NG (DING)** extension (its fullscreen transparent window intercepts desktop mouse clicks):
    ```bash
    gnome-extensions disable ding@rastersoft.com
    ```
 
-3. Đăng xuất (**Log Out**) rồi đăng nhập lại để GNOME Shell nhận extension mới, sau đó bật Pinboard:
+3. **Log Out** and **Log In** again so GNOME Shell discovers the extension on Wayland, then enable it:
    ```bash
    gnome-extensions enable pinboard@helios.local
    ```
 
 ---
 
-## Cách sử dụng
+## Usage Guide
 
-| Khu vực | Thao tác |
+| Component | How to Use |
 |---|---|
-| **Hộp Todo & Task chính** | Bấm vào khung nét đứt `+ Thêm task chính...`, nhập tên (có thể kèm `@YYYY-MM-DD`) rồi nhấn `Enter` để tạo. Bấm trực tiếp vào tiêu đề Task chính để đổi tên. Kéo dòng tiêu đề **Việc cần làm** để di chuyển cả hộp. |
-| **Sub-task & Tiến độ** | Trong mỗi thẻ Task, bấm `+ thêm việc nhỏ...` và nhấn `Enter` để thêm bước con. Tick ô vuông của từng sub-task để cập nhật thanh tiến độ, hoặc tick ô của Task chính để hoàn thành toàn bộ. |
-| **Tách / gắn thẻ Task** | Bấm nút icon **ghim** ở góc trên thẻ Task để tách ra thành thẻ rời trên màn hình (kéo bằng `⠿` hoặc giữ kéo tiêu đề). Bấm lại nút ghim (đang sáng màu cam) để thu thẻ về hộp Todo. |
-| **Chọn hạn chót** | Bấm `CHỌN NGÀY` (hoặc ngày `DD/MM`) để mở lịch tháng mini: bấm ngày bất kỳ để gán hạn, bấm **Hôm nay** để chọn nhanh ngày hiện tại, **Xóa hạn** để gỡ hạn, hoặc nhấn `Esc` / bấm ra ngoài để đóng. |
-| **Tờ ghi chú (`+ Note`)** | Bấm `+ Note` trên đầu hộp Todo để tạo ghi chú mới. Bấm vào tờ note để gõ nhiều dòng (`Enter` xuống dòng, `Esc` để lưu và thoát gõ). Bấm `●` để đổi màu (vàng / hồng / xanh), kéo thanh `⠿ Note` để di chuyển. |
-| **Ghim ảnh (`+ Ảnh`)** | Bấm `+ Ảnh` để chọn file `.png`, `.jpg` hoặc `.webp`. Kéo trực tiếp trên ảnh (từ `5px` trở lên) để di chuyển. Rê chuột vào ảnh để hiện nút tròn `⤢` (đổi 3 cỡ `160` / `280` / `420`px) và `✕` (gỡ ảnh và xóa bản sao). |
-| **Hoàn tác & Sắp xếp** | Sau khi bấm `✕` xóa Task chính, sub-task hoặc tờ Note, bấm nút **Hoàn tác** (hiện trong `5 giây` trên hộp Todo) để khôi phục. Chạm vào món nào sẽ đưa món đó nổi lên trên cùng; kéo cạnh lại gần món khác `< 8px` để tự hút thẳng hàng. |
+| **Main Tasks** | Click the dashed `+ Thêm task chính...` input at the bottom of the Todo box, type a title (optionally with `@YYYY-MM-DD`), and press `Enter`. Click any Main Task title to rename it inline. Drag the **Việc cần làm** header to move the Todo box. |
+| **Sub-tasks & Progress** | Inside any task card, click `+ thêm việc nhỏ...` and press `Enter` to add sub-tasks. Toggle sub-task checkboxes to advance the progress bar, or toggle the main task checkbox to complete/uncomplete all sub-tasks at once. |
+| **Detach / Dock Tasks** | Click the **pin** icon on a task header to detach it onto the desktop as an independent floating card (drag via `⠿` or by holding and dragging the title). Click the highlighted pin icon again to dock it back into the Todo box. |
+| **Due Dates & Calendar** | Click `CHỌN NGÀY` (or an existing `DD/MM` date) to open the mini calendar. Pick a day, click **Hôm nay** (Today) or **Xóa hạn** (Clear), or press `Esc` / click outside to dismiss. |
+| **Sticky Notes (`+ Note`)** | Click `+ Note` on the Todo header to spawn a note. Click inside to type multiple lines (`Enter` for newline, `Esc` to save and release keyboard). Click `●` to cycle colors (yellow / pink / blue), and drag `⠿ Note` to reposition. |
+| **Glass Photos (`+ Ảnh`)** | Click `+ Ảnh` to pick a `.png`, `.jpg`, or `.webp` image. Hold and drag directly on the photo (`>= 5px`) to move it. Hover over the photo to reveal `⤢` (cycle `160` / `280` / `420`px width) and `✕` (remove photo and delete its copied file). |
+| **Undo & Snapping** | After deleting a main task, sub-task, or note via `✕`, click **Hoàn tác** (Undo) within `5 seconds` on the Todo box to restore it. Click any item to bring it to the front; drag within `8px` of another item's edge to snap into alignment. |
 
 ---
 
-## Phát triển & Gỡ lỗi
+## Development & Debugging
 
-- **Chạy thử nhanh không cần đăng xuất** (mở một phiên GNOME Shell lồng trong cửa sổ riêng trên Wayland, dùng chung dữ liệu `~/.local/share/pinboard/`):
+- **Test changes in an isolated nested Wayland session** (without logging out of your main desktop; shares `~/.local/share/pinboard/`):
   ```bash
   dbus-run-session -- gnome-shell --nested --wayland
   ```
-- **Theo dõi log trên phiên thật**:
+- **Follow live GNOME Shell logs**:
   ```bash
   journalctl -f -o cat /usr/bin/gnome-shell
   ```
-- **Kịch bản kiểm tra thủ công**: Xem chi tiết từng hạng mục trong [TEST.md](./TEST.md).
+- **Manual test suite**: See [TEST.md](./TEST.md) for step-by-step verification scenarios.
 
-### Lưu ý đã biết
-- Khi đang gõ chữ hoặc mở lịch chọn ngày, extension giữ modal bàn phím và chuột; nhấn `Enter` (trong ô đơn dòng) hoặc `Esc` để trả lại bàn phím cho desktop.
-- Trên Wayland, phiên GNOME Shell thật chỉ nạp mã nguồn `.js` mới sau khi **Log Out -> Log In** lại.
+### Known Notes
+- While typing or picking a calendar date, the extension holds a modal grab on keyboard and pointer input — press `Enter` (in single-line inputs) or `Esc` to return input focus to the desktop.
+- On Wayland, the real GNOME Shell session only reloads modified `.js` files after logging out and logging back in.
 
 ---
 
-## Giấy phép
+## License
 
-Phát hành theo giấy phép **MIT** — xem chi tiết trong [LICENSE.md](./LICENSE.md).
+Released under the **MIT License** — see [LICENSE.md](./LICENSE.md) for details.
