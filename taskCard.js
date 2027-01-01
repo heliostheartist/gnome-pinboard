@@ -52,7 +52,7 @@ export function buildTaskCard(ext, task, options = {}) {
 
     const card = new St.BoxLayout({
         style_class: isPinned
-            ? 'pinboard-task-card pinboard-task-card-pinned'
+            ? 'pinboard-glass-surface pinboard-task-card pinboard-task-card-pinned'
             : 'pinboard-task-card',
         vertical: true,
         reactive: true,

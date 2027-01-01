@@ -1,8 +1,5 @@
-/* Hộp Todo chính & Thẻ Task rời: phong cách kính mờ tối (smoked glass) giữ độ tương phản chữ cao */
-.pinboard {
-    width: 332px;
-    padding: 13px;
-    spacing: 10px;
+/* Class nền kính tối dùng chung cho hộp Todo, thẻ Task tách rời và tờ Note */
+.pinboard-glass-surface {
     border-radius: 18px;
     background-gradient-direction: vertical;
     background-gradient-start: rgba(26, 28, 34, 0.74);
@@ -11,6 +8,12 @@
     box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.34);
     color: #f6f4f0;
     transition-duration: 150ms;
+}
+
+.pinboard {
+    width: 332px;
+    padding: 13px;
+    spacing: 10px;
 }
 
 /* Lớp viền sáng cạnh trên dùng chung cho hộp Todo và thẻ Task rời */
@@ -86,27 +89,15 @@
     border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
-/* Thẻ Task khi tách rời ra màn hình: kính mờ tối bo 18px + đổ bóng mềm để chữ rõ trên mọi hình nền */
+/* Thẻ Task khi tách rời ra màn hình: kế thừa nền kính tối từ .pinboard-glass-surface */
 .pinboard-task-card-pinned {
     width: 306px;
     padding: 12px 13px;
     border-radius: 18px;
-    background-gradient-direction: vertical;
-    background-gradient-start: rgba(26, 28, 34, 0.74);
-    background-gradient-end: rgba(18, 20, 25, 0.80);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 10px 26px 0 rgba(0, 0, 0, 0.34);
 }
 
 .pinboard-task-card-pinned:hover {
-    background-gradient-direction: vertical;
-    background-gradient-start: rgba(28, 30, 36, 0.76);
-    background-gradient-end: rgba(20, 22, 28, 0.82);
     border: 1px solid rgba(255, 255, 255, 0.30);
-}
-
-.pinboard-task-card-pinned.pinboard-glass-dragging {
-    box-shadow: 0 14px 32px 0 rgba(0, 0, 0, 0.54);
 }
 
 .pinboard-task-head {
@@ -320,55 +311,128 @@
     color: #ffb387;
 }
 
-/* Tờ Note 3 màu giữ nguyên phong cách giấy dán */
-.pinboard-mini-btn {
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 0.85em;
-    background-color: rgba(0, 0, 0, 0.12);
-    color: #222222;
-}
-
+/* Tờ Note phong cách kính đồng bộ với hộp Todo (dùng chung .pinboard-glass-surface) */
 .pinboard-note {
     width: 220px;
-    min-height: 110px;
-    padding: 10px;
-    spacing: 8px;
-    border-radius: 10px;
-    color: #222222;
+    min-height: 112px;
 }
 
-.pinboard-note-yellow {
-    background-color: #fff3b0;
+/* Viền cùng tông 3 màu: bình thường -> rê chuột -> sáng lên rõ khi đang gõ */
+.pinboard-note-border-yellow {
+    border: 1px solid rgba(255, 222, 110, 0.30);
 }
 
-.pinboard-note-pink {
-    background-color: #ffd6e0;
+.pinboard-note-border-yellow.pinboard-note-hover {
+    border: 1px solid rgba(255, 230, 140, 0.46);
 }
 
-.pinboard-note-blue {
-    background-color: #cdeffd;
+.pinboard-note-border-yellow.pinboard-note-editing {
+    border: 1px solid rgba(255, 238, 165, 0.82);
 }
 
-.pinboard-item-bar {
-    spacing: 6px;
+.pinboard-note-border-pink {
+    border: 1px solid rgba(255, 158, 192, 0.32);
 }
 
-.pinboard-item-grip {
-    font-weight: bold;
-    font-size: 0.85em;
-    color: #444444;
+.pinboard-note-border-pink.pinboard-note-hover {
+    border: 1px solid rgba(255, 178, 206, 0.48);
 }
 
-.pinboard-note-entry {
-    padding: 6px;
-    border-radius: 6px;
-    color: #222222;
-    background-color: rgba(255, 255, 255, 0.55);
+.pinboard-note-border-pink.pinboard-note-editing {
+    border: 1px solid rgba(255, 198, 220, 0.84);
+}
+
+.pinboard-note-border-blue {
+    border: 1px solid rgba(125, 210, 255, 0.32);
+}
+
+.pinboard-note-border-blue.pinboard-note-hover {
+    border: 1px solid rgba(155, 222, 255, 0.48);
+}
+
+.pinboard-note-border-blue.pinboard-note-editing {
+    border: 1px solid rgba(180, 234, 255, 0.84);
+}
+
+/* Lớp phủ màu trong suốt ~15% + ánh sáng cạnh trên cùng tông */
+.pinboard-note-tint {
+    border-radius: 18px;
+    transition-duration: 150ms;
+}
+
+.pinboard-note-tint-yellow {
+    background-color: rgba(255, 214, 85, 0.15);
+    box-shadow: inset 0 1px 0 0 rgba(255, 235, 165, 0.32);
+}
+
+.pinboard-note-tint-yellow.pinboard-note-tint-hover {
+    box-shadow: inset 0 1px 0 0 rgba(255, 240, 180, 0.46);
+}
+
+.pinboard-note-tint-yellow.pinboard-note-tint-editing {
+    box-shadow: inset 0 1px 0 0 rgba(255, 244, 198, 0.65);
+}
+
+.pinboard-note-tint-pink {
+    background-color: rgba(255, 138, 178, 0.15);
+    box-shadow: inset 0 1px 0 0 rgba(255, 198, 218, 0.32);
+}
+
+.pinboard-note-tint-pink.pinboard-note-tint-hover {
+    box-shadow: inset 0 1px 0 0 rgba(255, 210, 226, 0.46);
+}
+
+.pinboard-note-tint-pink.pinboard-note-tint-editing {
+    box-shadow: inset 0 1px 0 0 rgba(255, 224, 236, 0.65);
+}
+
+.pinboard-note-tint-blue {
+    background-color: rgba(105, 198, 255, 0.15);
+    box-shadow: inset 0 1px 0 0 rgba(185, 232, 255, 0.32);
+}
+
+.pinboard-note-tint-blue.pinboard-note-tint-hover {
+    box-shadow: inset 0 1px 0 0 rgba(202, 238, 255, 0.46);
+}
+
+.pinboard-note-tint-blue.pinboard-note-tint-editing {
+    box-shadow: inset 0 1px 0 0 rgba(218, 244, 255, 0.65);
+}
+
+/* Ô gõ không nền/viền riêng, chữ sáng nằm thẳng trên note; chừa vùng đệm quanh chữ để kéo và tránh nút đè chữ */
+.pinboard-note-entry,
+.pinboard-note-entry:hover,
+.pinboard-note-entry:focus {
+    width: 192px;
+    margin: 31px 14px 16px 14px;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #f7f5f2;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .pinboard-note-entry StLabel.hint-text {
-    color: #666666;
+    color: rgba(242, 238, 232, 0.54);
+}
+
+.pinboard-note-controls {
+    margin: 7px 8px 0 0;
+    spacing: 5px;
+}
+
+.pinboard-image-ctrl-btn.pinboard-note-dot-yellow {
+    color: #ffe07d;
+}
+
+.pinboard-image-ctrl-btn.pinboard-note-dot-pink {
+    color: #ff9ec2;
+}
+
+.pinboard-image-ctrl-btn.pinboard-note-dot-blue {
+    color: #8ad4ff;
 }
 
 /* Khung ảnh phong cách kính (glass) bằng CSS gốc của St */

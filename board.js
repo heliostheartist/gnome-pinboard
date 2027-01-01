@@ -247,31 +247,36 @@ export class BoardManager {
     }
 
     _mountNoteActor(item) {
-        const box = new St.BoxLayout({
-            style_class: `pinboard-note pinboard-note-${item.color}`,
-            vertical: true,
+        const card = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            style_class: 'pinboard-note-card',
             reactive: true,
         });
-        this._attachRaiseOnTouch(box, item);
+        this._attachRaiseOnTouch(card, item);
 
-        const topBar = new St.BoxLayout({style_class: 'pinboard-item-bar'});
-        const grip = new St.Label({
-            text: '⠿ Note',
+        // Lớp 1: nền kính tối dùng chung class với hộp Todo + vùng đệm quanh chữ để kéo thả
+        const glassSurface = new St.Widget({
+            style_class: `pinboard-glass-surface pinboard-note pinboard-note-border-${item.color}`,
             x_expand: true,
-            y_align: Clutter.ActorAlign.CENTER,
+            y_expand: true,
             reactive: true,
-            style_class: 'pinboard-item-grip',
         });
-        const colorBtn = new St.Button({label: '●', style_class: 'pinboard-mini-btn'});
-        const closeBtn = new St.Button({label: '✕', style_class: 'pinboard-mini-btn'});
-        topBar.add_child(grip);
-        topBar.add_child(colorBtn);
-        topBar.add_child(closeBtn);
 
+        // Lớp 2: lớp phủ màu trong suốt ~15% (vàng / hồng / xanh) + ánh sáng cạnh trên
+        const colorTint = new St.Widget({
+            style_class: `pinboard-note-tint pinboard-note-tint-${item.color}`,
+            x_expand: true,
+            y_expand: true,
+            reactive: false,
+        });
+
+        // Lớp 3: ô gõ chữ nằm thẳng trên nền note (không nền/viền riêng, chừa đệm xung quanh)
         const entry = new St.Entry({
             text: item.text ?? '',
             hint_text: 'Gõ ghi chú...',
             style_class: 'pinboard-note-entry',
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.START,
             can_focus: true,
         });
         const ct = entry.clutter_text;
@@ -281,14 +286,51 @@ export class BoardManager {
         ct.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         ct.y_align = Clutter.ActorAlign.START;
 
-        box.add_child(topBar);
-        box.add_child(entry);
+        // Lớp 4: hai nút tròn đổi màu và ✕ góc trên phải (chỉ hiện 150ms khi rê chuột, nằm trên dòng chữ đầu nên không che chữ)
+        const controlsBar = new St.BoxLayout({
+            style_class: 'pinboard-note-controls',
+            x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.START,
+            opacity: 0,
+        });
+        const colorBtn = new St.Button({
+            label: '●',
+            style_class: `pinboard-image-ctrl-btn pinboard-note-dot-${item.color}`,
+        });
+        const closeBtn = new St.Button({
+            label: '✕',
+            style_class: 'pinboard-image-ctrl-btn',
+        });
+        controlsBar.add_child(colorBtn);
+        controlsBar.add_child(closeBtn);
+
+        card.add_child(glassSurface);
+        card.add_child(colorTint);
+        card.add_child(entry);
+        card.add_child(controlsBar);
+
+        const setEditing = active => {
+            if (active) {
+                glassSurface.add_style_class_name('pinboard-note-editing');
+                colorTint.add_style_class_name('pinboard-note-tint-editing');
+            } else {
+                glassSurface.remove_style_class_name('pinboard-note-editing');
+                colorTint.remove_style_class_name('pinboard-note-tint-editing');
+            }
+        };
 
         const saveNoteText = () => {
             item.text = entry.get_text();
             this.save();
         };
-        const focusNote = () => this._ext.grabModal(box, entry, saveNoteText);
+
+        const focusNote = () => {
+            setEditing(true);
+            this._ext.grabModal(card, entry, () => {
+                saveNoteText();
+                setEditing(false);
+            });
+        };
 
         entry.connect('button-press-event', () => {
             focusNote();
@@ -296,11 +338,6 @@ export class BoardManager {
         });
         ct.connect('button-press-event', () => {
             focusNote();
-            return Clutter.EVENT_PROPAGATE;
-        });
-        box.connect('button-press-event', (_actor, event) => {
-            if (event.get_button() === Clutter.BUTTON_PRIMARY)
-                focusNote();
             return Clutter.EVENT_PROPAGATE;
         });
 
@@ -313,16 +350,56 @@ export class BoardManager {
         ct.connect('text-changed', () => {
             item.text = entry.get_text();
             this.save();
-            this._placeActor(box, item, false);
+            this._placeActor(card, item, false);
         });
 
-        box.connect('captured-event', (_actor, event) => {
+        card.connect('captured-event', (_actor, event) => {
             if (event.type() === Clutter.EventType.KEY_PRESS &&
                 event.get_key_symbol() === Clutter.KEY_Escape) {
-                saveNoteText();
                 this._ext.releaseKeyboard();
                 return Clutter.EVENT_STOP;
             }
+            return Clutter.EVENT_PROPAGATE;
+        });
+
+        let hovered = false;
+        const setHovered = next => {
+            if (hovered === next)
+                return;
+            hovered = next;
+            if (hovered) {
+                glassSurface.add_style_class_name('pinboard-note-hover');
+                colorTint.add_style_class_name('pinboard-note-tint-hover');
+            } else {
+                glassSurface.remove_style_class_name('pinboard-note-hover');
+                colorTint.remove_style_class_name('pinboard-note-tint-hover');
+            }
+            controlsBar.remove_all_transitions();
+            controlsBar.ease({
+                opacity: hovered ? 255 : 0,
+                duration: 150,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+        };
+
+        const syncHoverWithPointer = () => {
+            const [px, py] = global.get_pointer();
+            const [ax, ay] = card.get_transformed_position();
+            const [aw, ah] = card.get_transformed_size();
+            setHovered(px >= ax && px <= ax + aw && py >= ay && py <= ay + ah);
+        };
+
+        card.connect('enter-event', () => {
+            setHovered(true);
+            return Clutter.EVENT_PROPAGATE;
+        });
+        card.connect('leave-event', (_actor, event) => {
+            const related = event.get_related();
+            const grabActor = global.stage.get_grab_actor();
+            if ((related && (related === card || card.contains(related))) ||
+                (grabActor && (grabActor === card || card.contains(grabActor))))
+                return Clutter.EVENT_PROPAGATE;
+            setHovered(false);
             return Clutter.EVENT_PROPAGATE;
         });
 
@@ -330,25 +407,37 @@ export class BoardManager {
             const oldColor = item.color;
             const nextIdx = (NOTE_COLORS.indexOf(oldColor) + 1) % NOTE_COLORS.length;
             item.color = NOTE_COLORS[nextIdx];
-            box.remove_style_class_name(`pinboard-note-${oldColor}`);
-            box.add_style_class_name(`pinboard-note-${item.color}`);
+            glassSurface.remove_style_class_name(`pinboard-note-border-${oldColor}`);
+            glassSurface.add_style_class_name(`pinboard-note-border-${item.color}`);
+            colorTint.remove_style_class_name(`pinboard-note-tint-${oldColor}`);
+            colorTint.add_style_class_name(`pinboard-note-tint-${item.color}`);
+            colorBtn.remove_style_class_name(`pinboard-note-dot-${oldColor}`);
+            colorBtn.add_style_class_name(`pinboard-note-dot-${item.color}`);
             this.save();
         });
 
         closeBtn.connect('clicked', () => this._removeNote(item));
 
-        this._ext.setupActorDrag(grip, box, (nx, ny) => {
-            const monitor = Main.layoutManager.primaryMonitor;
-            if (monitor) {
-                item.x = Math.round(nx - monitor.x);
-                item.y = Math.round(ny - monitor.y);
-                this.save();
-            }
-        });
+        // Kéo bằng vùng đệm quanh chữ (glassSurface), bóng đậm hơn khi kéo
+        this._ext.setupActorDrag(
+            glassSurface,
+            card,
+            (nx, ny) => {
+                const monitor = Main.layoutManager.primaryMonitor;
+                if (monitor) {
+                    item.x = Math.round(nx - monitor.x);
+                    item.y = Math.round(ny - monitor.y);
+                    this.save();
+                }
+                syncHoverWithPointer();
+            },
+            null,
+            glassSurface
+        );
 
-        Main.layoutManager._backgroundGroup.add_child(box);
-        this._actors.set(item.id, box);
-        return box;
+        Main.layoutManager._backgroundGroup.add_child(card);
+        this._actors.set(item.id, card);
+        return card;
     }
 
     _releaseImageDrag() {

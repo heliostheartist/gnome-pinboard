@@ -49,8 +49,16 @@ dbus-run-session -- gnome-shell --nested --wayland
 - [ ] **Cuộn khi danh sách cao quá 400px**: Thêm nhiều Task chính/sub-task trong hộp Todo vượt 400px -> danh sách cuộn mượt trong giới hạn 400px, khung `+ Thêm task chính...` vẫn cố định ở dưới.
 - [ ] **Hoàn tác xóa trong 5 giây**: Xóa một sub-task, một Task chính (kể cả thẻ đang tách rời `📌`), hoặc một tờ Note -> nút **Hoàn tác** hiện trên hộp Todo trong 5 giây; bấm vào khôi phục đúng mục vừa xóa gần nhất.
 
-## 3a. Tờ note
-- [ ] **Tạo note 220px, nhiều dòng, 3 màu**: Bấm **+ Note** -> tạo tờ note rộng 220px; bấm vào gõ tiếng Việt nhiều dòng (`Enter` xuống dòng, `Esc` lưu và trả bàn phím); bấm `●` đổi qua 3 màu vàng/hồng/xanh; kéo bằng thanh `⠿ Note`; bấm `✕` xóa (có hoàn tác).
+## 3a. Tờ note (Khung kính màu)
+- [ ] **Giao diện kính tối & lớp phủ 3 màu 15%**:
+  - Bấm **+ Note** -> tạo tờ note rộng `220px` không có thanh tiêu đề `⠿ Note`, dùng chung nền kính tối, bo góc `18px` và bóng đổ mềm với hộp Todo.
+  - Bấm nút tròn `●` để đổi qua 3 màu **vàng / hồng / xanh** -> nền chỉ phủ lớp màu trong suốt ~15% kèm viền 1px cùng tông màu, chữ màu sáng đọc rõ.
+- [ ] **Ô gõ nằm thẳng trên note & viền sáng lên khi gõ**:
+  - Vùng chữ không có khung nền hay viền riêng (kể cả khi đang focus gõ).
+  - Bấm vào chữ (hoặc dòng gợi ý `Gõ ghi chú...`) để gõ tiếng Việt nhiều dòng -> viền note sáng rõ lên trong suốt lúc đang gõ (`Enter` xuống dòng, nhấn `Esc` để lưu, trả bàn phím và viền dịu về bình thường).
+- [ ] **Kéo bằng vùng đệm quanh chữ & nút ẩn/hiện khi rê chuột**:
+  - Giữ chuột vào vùng đệm kính bao quanh chữ (phía trên, hai bên mép hoặc khoảng trống bên dưới chữ) để kéo -> note di chuyển mượt (bóng đậm hơn khi kéo, tự hút cạnh `< 8px` và giữ lề `16px`).
+  - Rê chuột vào note -> hai nút viên tròn `●` (đổi màu) và `✕` (xóa có hoàn tác 5 giây) hiện mượt trong `150ms` ở góc trên phải, nằm phía trên vùng chữ nên không che mất chữ; đưa chuột ra ngoài thì tự ẩn đi.
 
 ## 3b. Ảnh (Khung kính Glass)
 - [ ] **Chọn ảnh qua `zenity` & khung kính không tiêu đề**:

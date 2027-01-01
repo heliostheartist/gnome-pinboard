@@ -48,7 +48,7 @@ export default class PinboardExtension extends Extension {
             reactive: true,
         });
         this._glassPanel = new St.BoxLayout({
-            style_class: 'pinboard',
+            style_class: 'pinboard-glass-surface pinboard',
             vertical: true,
             x_expand: true,
             y_expand: true,
